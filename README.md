@@ -33,6 +33,18 @@ Sin esto la app funciona igual, con su catálogo. Para activarlo:
 
 La clave también puede ir en un archivo `.env` (ver `.env.ejemplo`). Cada consulta se cobra en esa cuenta. El modelo se cambia con `CASA_MODELO`; el que viene por defecto requiere retención de datos de 30 días.
 
+## Página web con usuario y contraseña
+
+Usa Firebase (Authentication y Firestore, plan gratuito Spark):
+
+1. En https://console.firebase.google.com crear un proyecto.
+2. Authentication → Sign-in method: activar **Correo electrónico/contraseña**.
+3. Firestore Database: crear la base en modo producción y pegar `firestore.rules` en la pestaña Reglas.
+4. Configuración del proyecto → agregar una app web, y copiar `apiKey` y `projectId` a `js/config.js`. Son públicos por diseño; lo que protege los datos son las reglas.
+5. En GitHub: Settings → Pages → Deploy from a branch.
+
+Con `js/config.js` completo, `npm start` también usa las cuentas en vez de `datos/casa.json`. Para llevar datos de una versión a otra: engranaje → Copiar mis datos, y en la otra, Traer una copia.
+
 ## Archivos
 
 | Archivo | Qué tiene |
@@ -41,6 +53,7 @@ La clave también puede ir en un archivo `.env` (ver `.env.ejemplo`). Cada consu
 | `js/plan.js` | Fechas, frecuencias y búsqueda (lógica pura, con tests) |
 | `server.mjs` | Servidor local: archivos, datos y Claude |
 | `js/store.js` | Guardado |
+| `js/nube.js`, `js/config.js`, `firestore.rules` | Cuentas y datos en Firebase |
 | `js/ia.js` | Reconocer fotos y diagnosticar fallas con Claude |
 | `js/app.js`, `css/app.css` | Pantallas y estilo |
 | `js/iconos.js` | Íconos de Lucide (ISC) |
@@ -48,7 +61,7 @@ La clave también puede ir en un archivo `.env` (ver `.env.ejemplo`). Cada consu
 ## Dónde corre
 
 - **Servidor local (`npm start`)**: guarda en `datos/casa.json`. Las fotos salen de la computadora solo si las subís, y van a la API de Claude.
-- **Archivos estáticos en cualquier hosting**: guarda en `localStorage`, sin funciones de Claude.
+- **Página web (GitHub Pages u otro hosting estático)**: con cuentas si `js/config.js` está completo; si no, guarda en `localStorage`. Sin funciones de Claude.
 - **Publicada como artifact en Claude**: guarda en la base del artifact, disponible en todos los dispositivos de la cuenta, y habilita las funciones con Claude. Las fotos se analizan y no se guardan. Capacidades: `{"db": {}, "sample": {"images": true}}`.
 
 Las frecuencias son orientativas: manda el manual de cada equipo y la norma local.

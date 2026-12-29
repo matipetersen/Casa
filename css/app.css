@@ -232,3 +232,13 @@ main:has(.pie) ~ #toast { bottom: 96px; }
   .bandeja li { grid-template-columns: minmax(0, 1fr) 44px 44px; }
   .bandeja li input { grid-column: 1 / -1; }
 }
+
+/* Acceso */
+.afuera #nav, .afuera #ajustes { display: none; }
+.acceso { max-width: 460px; }
+.acceso form { display: grid; gap: 16px; margin: 28px 0 20px; }
+.acceso label { display: grid; gap: 6px; font-weight: 600; }
+.acceso .link + .link { margin-left: 20px; }
+.acceso p.nota, .error { margin: 0; }
+.error { color: var(--rojo); }
+.error:empty { display: none; }

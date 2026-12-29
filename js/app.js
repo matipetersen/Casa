@@ -1,7 +1,8 @@
 import { TIPOS, TIPO, USOS, PLANTILLA, propios, posibles, DIFICULTAD, REPARACIONES, LISTAS } from './catalogo.js';
 import { ico } from './iconos.js';
 import * as P from './plan.js';
-import { S, abrir, poner, sacar, nuevoId } from './store.js';
+import { S, abrir, poner, sacar, nuevoId, soloAca, respaldo, restaurar, usuario, cerrarSesion } from './store.js';
+import { entrar, crear, recuperar } from './nube.js';
 import { ia, iniciarIA, reconocer, diagnosticar } from './ia.js';
 
 const $ = s => document.querySelector(s);
@@ -52,7 +53,7 @@ const fila = t => `<li class="fila${t.prox < P.hoy() ? ' tarde' : ''}">
   <button class="hecho" data-a="hecho" data-v="${esc(t.item.id)}|${esc(t.id)}" aria-label="Marcar como hecha: ${esc(t.titulo)}">${ico('check')}</button>
   <button class="abre" data-a="ficha" data-v="${esc(t.item.id)}|${esc(t.id)}">
     <b>${esc(t.titulo)}</b><span>${esc(t.item.nombre)}, ${esc(ambN(t.item.amb))}</span></button>
-  <span class="meta"><time datetime="${t.prox}">${cuando(t.prox)}</time>${nivel(t.dif)}</span></li>`;
+  <span class="meta"><time datetime="${esc(t.prox)}">${cuando(t.prox)}</time>${nivel(t.dif)}</span></li>`;
 
 const bloque = (titulo, ts) => (ts.length ? `<section><h2>${titulo}</h2><ul class="lista">${ts.map(fila).join('')}</ul></section>` : '');
 
@@ -275,6 +276,7 @@ function pintar() {
 function avisar(msg, deshacer) {
   clearTimeout(limpiarToast);
   toast.innerHTML = `<span>${esc(msg)}</span>${deshacer ? '<button>Deshacer</button>' : ''}`;
+  (dlg.open ? dlg : document.body).append(toast); // sobre la ficha, si hay una abierta
   toast.hidden = false;
   if (deshacer) toast.querySelector('button').onclick = () => { toast.hidden = true; deshacer(); };
   limpiarToast = setTimeout(() => { toast.hidden = true; }, 7000);
@@ -350,7 +352,11 @@ const FICHAS = {
       <label for="c-pais">País<select id="c-pais">${Object.entries(PAIS).map(([k, p]) => `<option value="${k}"${k === c.pais ? ' selected' : ''}>${p[0]}</option>`).join('')}</select></label></div>
       <p class="nota">El país define las tiendas y la época del año de cada tarea.</p>
       <h3>Dónde se corta</h3><div class="campos">${CORTES.map(x => campo(x, 'Ej.: pasillo, detrás de la puerta')).join('')}</div>
-      <h3>A quién llamar</h3><div class="campos">${GREMIOS.map(x => campo(x, 'Nombre y teléfono')).join('')}</div><button class="btn">Guardar</button></form>`;
+      <h3>A quién llamar</h3><div class="campos">${GREMIOS.map(x => campo(x, 'Nombre y teléfono')).join('')}</div><button class="btn">Guardar</button></form>
+      ${usuario() ? `<h3>Tu cuenta</h3><p class="nota">${esc(usuario())}</p><div class="acciones"><button class="btn sec" data-a="salir">Cerrar sesión</button></div>` : ''}
+      <h3>Copia de tus datos</h3><p class="nota">${soloAca() ? 'Tus datos están solo en este dispositivo. Guardá una copia cada tanto.' : 'Sirve de respaldo y para pasar tu casa a otro dispositivo.'}</p>
+      <div class="acciones"><button class="btn sec" data-a="copiardatos">${ico('copy')}Copiar mis datos</button></div>
+      <details><summary>Traer una copia</summary><form data-f="restaurar"><div class="campos"><label class="todo" for="rd">Pegá acá los datos copiados<textarea id="rd" rows="4" required></textarea></label></div><button class="btn sec">Traer</button></form></details>`;
   },
 };
 
@@ -358,11 +364,12 @@ function mostrar(tipo, v = '') {
   const h = FICHAS[tipo](v);
   if (!h) return dlg.close();
   const mismoD = abierto && abierto[0] === tipo && abierto[1] === v, y = dlg.scrollTop;
-  abierto = [tipo, v]; dlg.innerHTML = h;
+  document.body.append(toast); abierto = [tipo, v]; dlg.innerHTML = h;
+  if (!toast.hidden) dlg.append(toast);
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = mismoD ? y : 0;
 }
-dlg.addEventListener('close', () => { abierto = null; });
+dlg.addEventListener('close', () => { abierto = null; document.body.append(toast); });
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 
 function completar(v, f, costo, nota, presu, km) {
@@ -445,6 +452,18 @@ const ACCION = {
     const t = S.compras.filter(c => !c.ok).map(c => `- ${c.n}${c.cant ? ` (${c.cant})` : ''}`).join('\n');
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => avisar('Lista copiada.'), () => avisar('El navegador no deja copiar desde acá.'));
   },
+  salir() { cerrarSesion(); },
+  modoacceso() { nueva = !nueva; const c = val('ce'); verAcceso(); $('#ce').value = c; },
+  async olvide() {
+    const c = val('ce'); if (!c) { $('#ce').focus(); return avisar('Escribí tu correo primero.'); }
+    try { await recuperar(c); avisar('Si esa cuenta existe, te llega un correo para cambiar la contraseña.'); } catch (e) { avisar(errorAcceso(e)); }
+  },
+  copiardatos() {
+    (navigator.clipboard ? navigator.clipboard.writeText(respaldo()) : Promise.reject()).then(() => avisar('Copiado. Pegalo en una nota o en el otro dispositivo.'), () => {
+      // Sin permiso para copiar: se muestra el texto, seleccionado.
+      $('dialog details').open = true; const t = $('#rd'); t.value = respaldo(); t.focus(); t.select(); avisar('Copiá el texto seleccionado.');
+    });
+  },
   borraritem(v) { const i = S.items.find(x => x.id === v); sacar('items', v); dlg.close(); avisar(`${i.nombre} ya no está en tu casa.`, () => poner('items', i)); },
   borrarlog(v) { const l = S.log.find(x => x.id === v); sacar('log', v); if (l.item) mostrar('item', l.item); avisar('Registro borrado.', () => { poner('log', l); if (l.item && abierto?.[1] === l.item) mostrar('item', l.item); }); },
 };
@@ -502,6 +521,11 @@ const FORM = {
     }
     poner('items', n); dlg.close(); avisar('Guardado.');
   },
+  async acceso() {
+    const b = $('[data-f=acceso] .btn'), c = val('ce'), k = $('#cc').value; b.disabled = true;
+    try { await (nueva ? crear : entrar)(c, k); location.reload(); } catch (e) { b.disabled = false; $('#acc-e').textContent = errorAcceso(e); }
+  },
+  restaurar() { try { const n = restaurar(val('rd')); dlg.close(); avisar(`Listo: ${plural(n, 'elemento', 'elementos')}.`); ir('hoy'); } catch { avisar('Ese texto no es una copia válida o está incompleto. No cambié nada.'); } },
   casa() { const c = casa(); for (const k of ['nombre', 'pais', ...CORTES.map(x => x[0]), ...GREMIOS.map(x => x[0])]) c[k] = val('c-' + k); poner('casa', c); dlg.close(); avisar('Guardado.'); },
 };
 
@@ -538,12 +562,28 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !m
 
 const ESTADO = { lento: 'No pude conectar con tus datos todavía. Sigo intentando.', caido: 'Se cortó la conexión con tus datos. Recargá la página.', local: 'Los datos se guardan solo en este navegador: iniciá sesión para tenerlos en todos lados.' };
 
+// Acceso con correo y contraseña, solo si hay cuentas configuradas.
+let nueva = false;
+const ERRORES = { EMAIL_EXISTS: 'Ya hay una cuenta con ese correo. Entrá con tu contraseña.', WEAK_PASSWORD: 'La contraseña necesita al menos 6 caracteres.', INVALID_EMAIL: 'Ese correo no es válido.', TOO_MANY_ATTEMPTS_TRY_LATER: 'Demasiados intentos. Esperá unos minutos.', INVALID_LOGIN_CREDENTIALS: 'El correo o la contraseña no coinciden.', INVALID_PASSWORD: 'El correo o la contraseña no coinciden.', EMAIL_NOT_FOUND: 'El correo o la contraseña no coinciden.', USER_DISABLED: 'Esa cuenta está deshabilitada.', ADMIN_ONLY_OPERATION: 'Por ahora no se pueden crear cuentas nuevas.' };
+const errorAcceso = e => ERRORES[e.message.split(' ')[0]] || (e.estado ? 'No se pudo completar. Probá de nuevo en un rato.' : 'Sin conexión. Revisá internet y probá de nuevo.');
+function verAcceso() {
+  document.body.classList.add('afuera');
+  main.innerHTML = `<div class="band acceso"><h1>${nueva ? 'Creá tu cuenta' : 'Entrá a tu casa'}</h1>
+    <p class="bajada">${nueva ? 'Cada cuenta tiene su propia casa, y la ves desde cualquier dispositivo.' : 'Con tu correo y tu contraseña.'}</p>
+    <form data-f="acceso"><label for="ce">Correo<input id="ce" type="email" autocomplete="username" required></label>
+      <label for="cc">Contraseña<input id="cc" type="password" minlength="${nueva ? 8 : 6}" autocomplete="${nueva ? 'new-password' : 'current-password'}" required></label>
+      ${nueva ? '<p class="nota">Al menos 8 caracteres.</p>' : ''}<p id="acc-e" class="error" role="alert"></p>
+      <button class="btn">${nueva ? 'Crear cuenta' : 'Entrar'}</button></form>
+    <p><button class="link" data-a="modoacceso">${nueva ? 'Ya tengo cuenta' : 'Crear una cuenta'}</button>${nueva ? '' : '<button class="link" data-a="olvide">Olvidé mi contraseña</button>'}</p></div>`;
+}
+
 function arrancar(d = {}) {
   $('#ajustes').innerHTML = ico('settings');
   sel = d.sel || []; texto = d.texto || {}; guiaIA = d.guiaIA || null;
   let pend = d.abierto;
   abrir(pintar, e => avisar(e?.code === 'invalid_argument' ? 'No tenés permiso para cambiar esta casa.' : 'No se pudo guardar. Revisá la conexión.'), s => {
     $('#estado').textContent = ESTADO[s] || ''; $('#estado').hidden = !ESTADO[s];
+    if (s === 'entrar') return verAcceso();
     if (s === 'lento' || listo) return;
     listo = s !== 'caido'; pintar();
     if (listo && pend) { mostrar(...pend); for (const [k, v] of d.campos || []) { const c = document.getElementById(k); if (c) c.type === 'checkbox' ? (c.checked = v) : (c.value = v); } pend = null; }

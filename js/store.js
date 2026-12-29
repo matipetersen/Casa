@@ -1,7 +1,9 @@
-// Datos, según dónde corre: base compartida (publicada en Claude), servidor local (npm start) o este navegador.
+// Datos, según dónde corre: base compartida (publicada en Claude), cuentas en Firebase (js/config.js), servidor local (npm start) o este navegador.
+import { NUBE } from './config.js';
+import * as nube from './nube.js';
 export const S = { items: [], log: [], compras: [], casa: [], vence: [], listas: [] };
 const COLS = Object.keys(S), CLAVE = 'casa:v1:';
-let db = null, api = false, pendientes = 0, version = 0, avisar = () => {}, fallo = () => {};
+let db = null, api = false, cuentas = false, ultima = 0, pendientes = 0, version = 0, avisar = () => {}, fallo = () => {};
 const cola = {};
 
 const llamar = async (ruta, op) => {
@@ -12,10 +14,10 @@ const llamar = async (ruta, op) => {
 
 // Trae lo que haya cambiado otro dispositivo, salvo que haya algo propio a medio guardar.
 async function refrescar() {
-  if (document.hidden || pendientes) return;
-  const v = version;
+  if (document.hidden || pendientes || (cuentas && Date.now() - ultima < 30000)) return;
+  const v = version; ultima = Date.now();
   try {
-    const d = await llamar('api/datos');
+    const d = cuentas ? await nube.leer(COLS) : await llamar('api/datos');
     if (pendientes || v !== version) return;
     let cambio = false;
     for (const c of COLS) if (JSON.stringify(d[c]) !== JSON.stringify(S[c])) { S[c] = d[c]; cambio = true; }
@@ -39,6 +41,21 @@ export async function abrir(alCambiar, alFallar, alEstado) {
       return;
     }
     clearTimeout(lento);
+  } else if (NUBE) {
+    cuentas = true;
+    if (!nube.sesion()) return alEstado('entrar');
+    try { Object.assign(S, await nube.leer(COLS)); } catch (e) {
+      if (e.estado !== 401) return alEstado('caido');
+      nube.salir(); return alEstado('entrar');
+    }
+    ultima = Date.now();
+    // Al volver a la app y cada 5 minutos: la cuota gratuita se cobra por lectura.
+    setInterval(refrescar, 300000);
+    document.addEventListener('visibilitychange', refrescar);
+    // Otra pestaña cerró la sesión o entró con otra cuenta: no mezclar casas.
+    const uid = nube.sesion().uid;
+    addEventListener('storage', e => { if (e.key === 'casa:sesion' && JSON.parse(e.newValue)?.uid !== uid) location.reload(); });
+    return alEstado('listo');
   } else {
     let d = null;
     try { d = await llamar('api/datos'); } catch { /* sin servidor: archivos estáticos */ }
@@ -60,10 +77,33 @@ export async function abrir(alCambiar, alFallar, alEstado) {
   avisar();
 }
 
+// ¿Los datos están solo en este navegador?
+export const soloAca = () => !db && !api && !cuentas;
+export const usuario = () => (cuentas && nube.sesion()?.email) || '';
+export async function cerrarSesion() { await Promise.all(Object.values(cola)); nube.salir(); location.reload(); }
+
+export const respaldo = () => JSON.stringify({ app: 'casa-al-dia', fecha: new Date().toISOString(), datos: S });
+// Suma lo del respaldo; si algo ya existe, gana el respaldo. Revisa todo antes de escribir nada.
+export function restaurar(texto) {
+  const d = JSON.parse(texto)?.datos, lista = [];
+  if (!d) throw new Error('sin datos');
+  for (const c of COLS) for (const x of d[c] || []) {
+    if (!x || typeof x !== 'object' || !/^[\w-]{1,60}$/.test(x.id)) throw new Error('dañado');
+    if (c === 'items' && (typeof x.nombre !== 'string' || typeof x.tipo !== 'string')) throw new Error('dañado');
+    lista.push([c, x]);
+  }
+  for (const [c, x] of lista) poner(c, x);
+  return (d.items || []).length;
+}
+
 function escribir(c, id, hacer) {
   if (db) {
     const ruta = `${c}/${id}`;
     cola[ruta] = (cola[ruta] || Promise.resolve()).then(() => hacer(db.doc(ruta))).catch(e => fallo(e));
+  } else if (cuentas) {
+    const ruta = `${c}/${id}`;
+    pendientes++; version++;
+    cola[ruta] = (cola[ruta] || Promise.resolve()).then(() => hacer({ set: v => nube.grabar(c, id, v), delete: () => nube.grabar(c, id) })).catch(e => fallo(e)).finally(() => pendientes--);
   } else if (api) {
     const ruta = `api/datos/${c}/${id}`;
     pendientes++; version++;

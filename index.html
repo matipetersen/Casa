@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casa al día</title>
+<meta name="claude:search" content="Aplicación en español para el mantenimiento del hogar. Se eligen los elementos de la casa en un dibujo en corte, por descripción o por foto, y arma un plan con fechas, guías paso a paso, dificultad, materiales, reparaciones y lista de compras. Azul, blanco y una cinta métrica amarilla como calendario. También: home maintenance planner, handyman.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="barra">
+  <a id="marca" href="#hoy">Casa al día</a>
+  <nav id="nav" aria-label="Secciones"></nav>
+  <button id="ajustes" class="solo" data-a="casa" aria-label="Datos de la casa"></button>
+</header>
+<p id="estado" role="status" hidden></p>
+<main id="main"><p class="band cargando">Abriendo tu casa…</p></main>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

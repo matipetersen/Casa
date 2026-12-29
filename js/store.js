@@ -1,5 +1,5 @@
 // Datos, según dónde corre: base compartida (publicada en Claude), servidor local (npm start) o este navegador.
-export const S = { items: [], log: [], compras: [], casa: [] };
+export const S = { items: [], log: [], compras: [], casa: [], vence: [], listas: [] };
 const COLS = Object.keys(S), CLAVE = 'casa:v1:';
 let db = null, api = false, pendientes = 0, version = 0, avisar = () => {}, fallo = () => {};
 const cola = {};
@@ -44,7 +44,7 @@ export async function abrir(alCambiar, alFallar, alEstado) {
     try { d = await llamar('api/datos'); } catch { /* sin servidor: archivos estáticos */ }
     if (d) {
       api = true;
-      for (const c of COLS) S[c] = d[c];
+      for (const c of COLS) S[c] = d[c] || [];
       setInterval(refrescar, 8000);
       document.addEventListener('visibilitychange', refrescar);
       alEstado('listo');

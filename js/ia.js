@@ -1,5 +1,5 @@
 // Claude, por la página publicada o por el servidor local con credenciales. Sin eso, la app usa su catálogo.
-import { TIPOS, TIPO, AMBIENTES } from './catalogo.js';
+import { TIPOS, TIPO } from './catalogo.js';
 let sample = null;
 export const ia = { ok: false, fotos: false };
 
@@ -44,16 +44,16 @@ const pedir = async (tipo, texto, fotos) => {
 const txt = (v, n = 300) => (typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, n) : '');
 const lista = v => (Array.isArray(v) ? v : []);
 
-export async function reconocer(descripcion, fotos) {
+export async function reconocer(descripcion, fotos, ambientes, ambPara) {
   const r = await pedir('reconocer', `Identificá qué cosas de una casa necesitan mantenimiento, según las fotos y la descripción.
 Descripción: ${JSON.stringify(descripcion)}
 Tipos válidos (id: nombre): ${TIPOS.map(x => `${x.id}: ${x.n}`).join('; ')}.
-Ambientes válidos: ${AMBIENTES.join(', ')}.
+Ambientes válidos: ${JSON.stringify(ambientes.map(a => a.n))}.
 Incluí solo lo que se ve o se menciona; no supongas. Si algo no entra en ningún tipo, usá "otro". Si se lee marca o modelo, ponelo.
 Respondé solo JSON: [{"tipo":"id","nombre":"nombre corto en español","amb":"ambiente","marca":""}]`, fotos);
   return lista(r).slice(0, 40).map(x => {
     const tipo = TIPO[x?.tipo] ? x.tipo : 'otro';
-    return { tipo, nombre: txt(x?.nombre, 60) || TIPO[tipo]?.n || 'Otro', amb: AMBIENTES.includes(x?.amb) ? x.amb : TIPO[tipo]?.z || 'Living', marca: txt(x?.marca, 80) };
+    return { tipo, nombre: txt(x?.nombre, 60) || TIPO[tipo]?.n || 'Otro', amb: ambientes.find(a => a.n === x?.amb)?.id || ambPara(tipo), marca: txt(x?.marca, 80) };
   });
 }
 

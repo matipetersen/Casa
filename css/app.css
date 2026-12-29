@@ -80,16 +80,17 @@ dt { color: var(--gris); font-size: 15px; margin-top: 12px; }
 dd { font-weight: 600; overflow-wrap: anywhere; }
 
 /* La casa en corte */
-.casa { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 28px; }
-.amb { grid-column: span 2; padding: 16px; border: 5px solid var(--ink); margin: 0 -5px -5px 0; background: #fff; }
+.casa { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); margin-top: 28px; }
+.amb { grid-column: span var(--s, 12); padding: 16px; border: 5px solid var(--ink); margin: 0 -5px -5px 0; background: #fff; }
 .amb > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .amb p { color: var(--gris); font-size: 15px; }
-.dormitorio, .bano { grid-column: span 3; }
-.techo { grid-column: 1 / -1; order: -3; border: 0; margin: 0 -17px 0 -12px; padding: 24px 12% 22px; background: var(--azul); color: #fff; clip-path: polygon(9% 0, 91% 0, 100% 100%, 0 100%); }
+.techo { grid-column: 1 / -1; border: 0; margin: 0 -17px 0 -12px; padding: 24px 12% 22px; background: var(--azul); color: #fff; clip-path: polygon(9% 0, 91% 0, 100% 100%, 0 100%); }
 .techo p { color: #fff; }
-.dormitorio { order: -2; } .bano { order: -1; }
-.exterior { grid-column: 1 / -1; margin: 0 calc(50% - 50vw); padding: 20px max(4vw, 16px, calc(50vw - 620px + 4vw)); border: 0; border-top: 5px solid var(--ink); background: var(--pasto); color: #fff; }
-.exterior p { color: #fff; }
+.exterior, .jardin { grid-column: 1 / -1; margin: 0 calc(50% - 50vw); padding: 20px max(4vw, 16px, calc(50vw - 620px + 4vw)); border: 0; }
+.exterior { border-top: 5px solid var(--ink); background: #dcdad3; }
+.exterior p { color: var(--ink); }
+.jardin { background: var(--pasto); color: #fff; }
+.jardin p { color: #fff; }
 .pieza { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; background: #fff; color: var(--ink); border: 1px solid #8b90a0; border-radius: 6px; font-weight: 550; line-height: 1.2; }
 .pieza:hover { background: var(--azul2); }
 .pieza[aria-pressed=true] { background: var(--am); border-color: var(--ink); }
@@ -106,16 +107,45 @@ dd { font-weight: 600; overflow-wrap: anywhere; }
 .bandeja .solo:hover { background: #fff3; }
 .pie { position: sticky; bottom: 0; padding: 16px max(4vw, 16px); background: var(--azul); text-align: center; }
 
+.amb h2 a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.sueltos { margin-top: 36px; }
+.nuevo { margin: 0 0 28px; }
+.bajada a { color: var(--azul); }
+.cab .acciones { margin: 0; justify-content: flex-end; }
+
+/* Ambientes */
+.tipos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 24px 0 36px; }
+.tipos button { display: flex; align-items: center; gap: 16px; padding: 20px; border: 2px solid #8b90a0; border-radius: 6px; }
+.tipos button:hover { background: var(--azul2); }
+.tipos [aria-pressed=true] { background: var(--am); border-color: var(--ink); }
+.tipos .i { width: 40px; height: 40px; }
+.tipos b { display: block; font-size: 20px; }
+.lista-amb { margin: 12px 0 36px; }
+.lista-amb li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px) 110px 44px; gap: 12px; align-items: center; padding-block: 8px; border-bottom: 1px solid var(--linea); }
+.lista-amb span { color: var(--gris); font-size: 15px; }
+.band > .dos { margin-top: 28px; }
+
 /* Plan */
 .meses { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 36px 32px; margin-top: 32px; }
 .mes { border-top: 5px solid var(--ink); padding-top: 10px; }
 .mes:first-child { border-color: var(--am); }
 .mes h2::first-letter { text-transform: uppercase; }
 .mes h2 small, .mes > p { color: var(--gris); font-weight: 450; font-size: 15px; }
-.mes button { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; width: 100%; min-height: 44px; padding-block: 8px; border-bottom: 1px solid var(--linea); line-height: 1.3; }
-.mes button:hover { background: var(--azul2); }
+.mes li button { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; width: 100%; min-height: 44px; padding-block: 8px; border-bottom: 1px solid var(--linea); line-height: 1.3; }
+.mes li button:hover { background: var(--azul2); }
 .mes time { font-weight: 700; font-size: 15px; }
 .mes span small { display: block; color: var(--gris); font-size: 14px; }
+
+/* Vencimientos y listas */
+.pestanas { display: flex; gap: 24px; margin-bottom: 24px; border-bottom: 1px solid var(--linea); }
+.pestanas a { flex: none; min-height: 44px; padding: 10px 0; color: var(--ink); font-weight: 600; text-decoration: none; border-bottom: 4px solid transparent; }
+.pestanas a[aria-current] { color: var(--azul); border-color: var(--am); }
+.atajos { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.mes h2 .i { vertical-align: -3px; margin-right: 4px; }
+.mes .check { align-items: start; margin: 0; padding-block: 10px; border-bottom: 1px solid var(--linea); cursor: pointer; }
+.mes .check:has(:checked) span { color: var(--gris); text-decoration: line-through; }
+.check input { flex: none; }
+.mats li > span { flex: 1; }
 
 /* Reparar y compras */
 #rt, #rh { margin-top: 36px; }
@@ -171,8 +201,10 @@ summary { min-height: 44px; padding-block: 10px; font-weight: 650; cursor: point
 
 #toast { position: fixed; z-index: 9; left: 50%; bottom: 24px; translate: -50% 0; width: max-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 18px; min-height: 48px; padding: 6px 18px; line-height: 1.3; background: var(--ink); color: #fff; border-radius: 6px; }
 #toast[hidden] { display: none; }
+main:has(.pie) ~ #toast { bottom: 96px; }
 #toast button { flex: none; min-height: 44px; color: var(--am); font-weight: 700; }
 
+@media (max-width: 1080px) { .cuarto { grid-column: span var(--m); } }
 @media (max-width: 900px) { .dos { grid-template-columns: minmax(0, 1fr); gap: 40px; } }
 @media (max-width: 760px) {
   body { padding-bottom: 64px; }
@@ -190,11 +222,13 @@ summary { min-height: 44px; padding-block: 10px; font-weight: 650; cursor: point
   main:has(.pie) ~ #toast { bottom: 148px; }
   .contar { grid-template-columns: minmax(0, 1fr); }
   .casa { grid-template-columns: minmax(0, 1fr); }
-  .amb, .dormitorio, .bano { grid-column: 1; margin-right: 0; }
+  .cuarto { grid-column: 1; margin-right: 0; }
   .techo { margin: 0; padding-inline: 11%; }
-  .exterior { margin-inline: calc(50% - 50vw); }
+  .exterior, .jardin { margin-inline: calc(50% - 50vw); }
   .fila { grid-template-columns: 44px minmax(0, 1fr); }
   .meta { grid-column: 2; display: flex; justify-content: space-between; flex-wrap: wrap; margin-top: -8px; }
+  .lista-amb li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; }
+  .lista-amb span { grid-row: 2; grid-column: 1 / -1; margin-top: -8px; }
   .bandeja li { grid-template-columns: minmax(0, 1fr) 44px 44px; }
   .bandeja li input { grid-column: 1 / -1; }
 }

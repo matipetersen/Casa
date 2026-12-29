@@ -2,8 +2,10 @@
 
 App web para llevar el mantenimiento de una casa: qué hay, qué hay que hacerle, cuándo, cómo y con qué materiales.
 
-- **Mi casa**: elementos por ambiente. Se cargan tocando el dibujo, con una descripción o con fotos.
+- **Ambientes**: casa o departamento, con los ambientes que quieras, su nombre y su uso. Cada uno tiene su modo propio con tareas, elementos y altas.
+- **Mi casa**: elementos por ambiente, incluidos jardín y auto. Se cargan tocando el dibujo, con una descripción o con fotos.
 - **Hoy / Plan**: próximas 12 semanas y 12 meses. Reparte tareas nuevas en sábados y ubica lo estacional según el hemisferio.
+- **Vencimientos y listas**: VTV, seguros y garantías avisan 30 días antes; listas para viaje, invierno, verano, mudanza y alquiler.
 - **Ficha**: pasos, dificultad, tiempo, materiales, herramientas, advertencias, registro de costo y enlace a Google Calendar.
 - **Reparar**: guías para fallas comunes, buscables por síntoma.
 - **Compras**: lista con búsquedas en Mercado Libre (o Amazon en España) y Google Shopping.

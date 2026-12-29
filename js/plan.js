@@ -40,6 +40,7 @@ export function temporada(mes, norte, desde) {
 // Reparte lo nuevo en fines de semana, dos por sábado. Seguridad va esta semana; lo estacional, a su mes.
 export function primera(t, ocupados, norte, desde) {
   if (t.mes) return temporada(t.mes, norte, desde);
+  if (!enTemporada(t, desde, norte)) return alTemporada(t, desde, norte);
   if (t.urge && t.dif < 4) return masDias(desde, 2);
   let s = sabado(desde);
   while ((ocupados[s] || 0) >= 2) s = masDias(s, 7);
@@ -47,9 +48,32 @@ export function primera(t, ocupados, norte, desde) {
   return s;
 }
 
+// ¿Cae dentro de la temporada de la tarea? temp está en meses del hemisferio sur.
+export function enTemporada(t, f, norte) {
+  if (!t.temp) return true;
+  const [a, b] = t.temp.map(m => (norte ? (m + 5) % 12 : m - 1)), m = fecha(f).getMonth();
+  return a <= b ? m >= a && m <= b : m >= a || m <= b;
+}
+export function alTemporada(t, f, norte) {
+  if (enTemporada(t, f, norte)) return f;
+  const m = norte ? (t.temp[0] + 5) % 12 : t.temp[0] - 1, d = fecha(f);
+  return iso(new Date(d.getFullYear() + (m < d.getMonth() ? 1 : 0), m, 1));
+}
+
+// Kilómetros estimados en una fecha, según el último dato y el uso mensual.
+export const kmEn = (item, f) => (item.km > 0 ? Math.round(item.km + (item.kmMes || 0) * dias(item.kmFecha, f) / 30.44) : 0);
+function porKm(item, meta, prox) {
+  if (!meta || !(item.km > 0)) return prox;
+  if (kmEn(item, item.kmFecha) >= meta) return item.kmFecha < prox ? item.kmFecha : prox;
+  if (!(item.kmMes > 0)) return prox;
+  const f = masDias(item.kmFecha, Math.min(36500, Math.floor((meta - item.km) / item.kmMes * 30.44)));
+  return f < prox ? f : prox;
+}
+
 export function siguiente(t, hecha, norte) {
-  if (t.mes && t.cada === '12m') return temporada(t.mes, norte, masDias(hecha, 180));
-  return sumar(hecha, t.cada);
+  const p = partes(t.cada);
+  if (t.mes && p?.u === 'm' && p.n % 12 === 0) return temporada(t.mes, norte, masDias(hecha, p.n / 12 * 365 - 185));
+  return alTemporada(t, sumar(hecha, t.cada), norte);
 }
 
 export function ocurrencias(prox, cada, hasta) {
@@ -60,10 +84,10 @@ export function ocurrencias(prox, cada, hasta) {
 
 export function tareasDe(item) {
   const base = (TIPO[item.tipo]?.t || []).map(t => ({ ...t }));
-  const propias = (item.extra || []).map(e => ({ dif: 1, min: 0, porque: '', pasos: [], mat: [], h: [], ojo: '', mes: 0, ...e, propia: true }));
+  const propias = (item.extra || []).map(e => ({ dif: 1, min: 0, porque: '', pasos: [], mat: [], h: [], ojo: '', mes: 0, ...e, propia: true, temp: null, km: 0 }));
   return [...base, ...propias].map(t => {
     const p = item.plan?.[t.id] || {};
-    return { ...t, cada: p.cada || t.cada, mes: p.cada && p.cada !== t.cada ? 0 : t.mes, prox: p.prox || '', on: p.on !== false && !!p.prox, item };
+    return { ...t, cada: p.cada || t.cada, mes: p.cada && p.cada !== t.cada ? 0 : t.mes, km: p.km || t.km, kmProx: p.kmProx || 0, prox: p.prox ? porKm(item, p.kmProx, p.prox) : '', on: p.on !== false && !!p.prox, item };
   });
 }
 
@@ -71,13 +95,13 @@ export const plano = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0
 const palabras = s => plano(s).split(/[^a-z0-9]+/).filter(Boolean);
 const igual = (a, b) => a === b || a === b + 's' || a === b + 'es';
 
-const GENERICAS = new Set(('agua bano gas luz filtro madera exterior frente electrico electricidad plantas muebles central solar patio llave cinta junta juntas caneria reserva balanceado tiro estufa pozo camara losa automatico enrollar cortina alarma incendio co deposito chapa parque piso flor pared paredes potable calefaccion natacion').split(' '));
+const GENERICAS = new Set(('agua bano gas luz filtro madera exterior frente electrico electricidad plantas muebles central solar patio llave cinta junta juntas caneria reserva balanceado tiro estufa pozo camara losa automatico enrollar cortina incendio co deposito chapa parque piso flor pared paredes potable calefaccion natacion').split(' '));
 const NUM = { un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5 };
 const CONTABLES = new Set(['aire', 'calefactor', 'detector', 'matafuego']);
 
 // "2 aires, termotanque y pileta" → lista de elementos del catálogo.
 export function detectar(texto) {
-  const w = palabras(texto), r = [];
+  const w = palabras(plano(texto).replace(/(termotanque|calefon|termo)(e?s)? solar(es)?/g, 'termosolar')), r = [];
   for (const tipo of TIPOS) {
     const k = palabras(tipo.k).filter(x => !GENERICAS.has(x));
     const pos = w.findIndex(x => k.some(y => igual(x, y)));

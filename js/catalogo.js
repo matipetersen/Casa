@@ -1,13 +1,35 @@
 // Catálogo de elementos, mantenimientos y reparaciones.
 // t(id, título, frecuencia, dificultad, minutos, porqué, pasos, materiales, extra)
 //   frecuencia: "14d" días o "6m" meses · dificultad: 1 fácil, 2 media, 3 difícil, 4 profesional
-//   materiales: [nombre, cantidad] · extra: {h: herramientas, ojo: advertencia, mes: mes ideal en hemisferio sur, urge: seguridad}
+//   materiales: [nombre, cantidad] · extra: {h: herramientas, ojo: advertencia, mes: mes ideal en hemisferio sur, urge: seguridad,
+//   temp: [mes desde, mes hasta] fuera de los cuales se pausa (hemisferio sur), km: intervalo en kilómetros, lo que llegue antes}
 const t = (id, titulo, cada, dif, min, porque, pasos, mat = [], x = {}) =>
-  ({ id, titulo, cada, dif, min, porque, pasos, mat, h: x.h || [], ojo: x.ojo || '', mes: x.mes || 0, urge: !!x.urge });
+  ({ id, titulo, cada, dif, min, porque, pasos, mat, h: x.h || [], ojo: x.ojo || '', mes: x.mes || 0, urge: !!x.urge, temp: x.temp || null, km: x.km || 0 });
 
 export const DIFICULTAD = ['', 'Fácil', 'Media', 'Difícil', 'Profesional'];
 
-export const AMBIENTES = ['Techo', 'Baño', 'Cocina', 'Living', 'Dormitorio', 'Lavadero', 'Exterior'];
+// Usos posibles de un ambiente. Los que no están en ZONAS toman lo suyo de EXTRA.
+export const USOS = ['Living', 'Cocina', 'Dormitorio', 'Baño', 'Lavadero', 'Escritorio', 'Balcón', 'Quincho', 'Pasillo', 'Cochera', 'Techo', 'Exterior', 'Jardín', 'Otro'];
+export const PLANTILLA = {
+  casa: ['Techo', 'Baño', 'Cocina', 'Living', 'Dormitorio', 'Lavadero', 'Cochera', 'Exterior', 'Jardín'],
+  depto: ['Living', 'Cocina', 'Dormitorio', 'Baño', 'Balcón'],
+};
+const COMUN = ['ventanas', 'persianas', 'puertas', 'paredes', 'pisomadera', 'aire', 'calefactor', 'ventilador', 'interior'];
+export const EXTRA = {
+  Dormitorio: ['aire', 'calefactor', 'interior', 'instrumentos'],
+  Living: ['ventanas', 'persianas', 'puertas', 'paredes', 'pisomadera', 'ventilador', 'tablero'],
+  Baño: ['ventanas', 'paredes', 'calefactor', 'termotanque', 'lavarropas'],
+  Cocina: ['lavarropas', 'calefon', 'termotanque', 'tablero', 'griferia', 'desagues', 'silicona', 'matafuego', 'detector', 'freezer', 'ventanas', 'plagas'],
+  Lavadero: ['griferia', 'desagues', 'ventanas'],
+  Escritorio: [...COMUN, 'instrumentos'],
+  Balcón: ['macetas', 'desagues', 'parrilla', 'deck', 'cubierta', 'ventanas', 'plagas'],
+  Quincho: ['parrilla', 'heladera', 'freezer', 'griferia', 'desagues', 'deck', 'matafuego', 'ventilador', 'plagas'],
+  Pasillo: ['puertas', 'paredes', 'tablero', 'detector', 'matafuego', 'alarma'],
+  Cochera: ['matafuego'], Exterior: ['macetas', 'desagues'],
+  Otro: COMUN,
+};
+
+export const ZONAS = ['Techo', 'Baño', 'Cocina', 'Living', 'Dormitorio', 'Lavadero', 'Cochera', 'Exterior', 'Jardín'];
 
 // En orden de zona: así se dibujan en la casa.
 export const TIPOS = [
@@ -51,7 +73,7 @@ export const TIPOS = [
       [['Limpiador antihongos', '1']], { ojo: 'Ventilá, y no mezcles lavandina con otros limpiadores.' })] },
 
   // Cocina
-  { id: 'heladera', n: 'Heladera', i: 'refrigerator', z: 'Cocina', k: 'heladera nevera refrigerador freezer frigorifico', t: [
+  { id: 'heladera', n: 'Heladera', i: 'refrigerator', z: 'Cocina', k: 'heladera nevera refrigerador frigorifico', t: [
     t('condensador', 'Limpiar condensador y burletes', '6m', 1, 40, 'Con polvo en la rejilla, el motor trabaja más y dura menos.',
       ['Desenchufala y separala de la pared.', 'Aspirá la rejilla negra de atrás o de abajo con cepillo blando.', 'Limpiá los burletes con agua tibia y detergente, y secalos.', 'Probá el cierre: un papel atrapado en la puerta tiene que ofrecer resistencia.', 'Dejá aire atrás según el manual y volvé a enchufar.'],
       [], { h: ['Aspiradora con cepillo', 'Trapo'], ojo: 'Desenchufá siempre antes. Si el condensador va oculto en los laterales, limpiá solo los burletes.' })] },
@@ -94,7 +116,7 @@ export const TIPOS = [
     t('deshollinar', 'Deshollinar el conducto', '12m', 4, 120, 'El hollín acumulado se prende fuego dentro del conducto.',
       ['Contratá un deshollinador antes del invierno.', 'Que revise sombrerete, conducto y uniones.', 'Usá leña seca: la húmeda genera mucho más depósito.', 'Guardá cenizas frías en un recipiente metálico, afuera.'],
       [], { ojo: 'Un detector de monóxido en ese ambiente es indispensable.', mes: 4, urge: true })] },
-  { id: 'detector', n: 'Detector de humo o monóxido', i: 'bell-ring', z: 'Living', k: 'detector detectores humo monoxido alarma incendio co', t: [
+  { id: 'detector', n: 'Detector de humo o monóxido', i: 'bell-ring', z: 'Living', k: 'detector detectores humo monoxido incendio co', t: [
     t('probar', 'Probar la alarma', '1m', 1, 5, 'Es la única forma de saber que va a sonar.',
       ['Mantené apretado el botón de test hasta que suene.', 'Pasale un pincel o aspiradora suave por las rejillas.', 'Mirá la fecha de vencimiento: los de humo se cambian a los 10 años; los de CO, según fabricante.'],
       [], { urge: true }),
@@ -172,26 +194,119 @@ export const TIPOS = [
       ['Contratá un electricista matriculado.', 'Que ajuste borneras y mida la puesta a tierra.', 'Que controle que cada térmica corresponda a la sección del cable.', 'Pedí que rotule cada circuito.'],
       [], { ojo: 'No abras el tablero: hay partes con tensión aunque cortes la llave general.', urge: true })] },
 
+  { id: 'termosolar', n: 'Termotanque solar', i: 'sunrise', z: 'Techo', k: 'termosolar', t: [
+    t('limpiar', 'Limpiar tubos y revisar pérdidas', '6m', 2, 60, 'El polvo baja el rendimiento y una pérdida chica termina en el techo.',
+      ['Hacelo temprano o nublado, con los tubos fríos.', 'Lavá los tubos con agua y un paño blando.', 'Buscá goteo en las gomas y conexiones.', 'Controlá que la estructura esté firme.'],
+      [], { h: ['Escalera', 'Paño', 'Balde'], ojo: 'Nunca tires agua fría sobre tubos calientes: estallan. El agua del tanque puede salir hirviendo.', mes: 10 }),
+    t('anodo', 'Controlar ánodo y sarro', '12m', 4, 90, 'El ánodo se gasta para que no se oxide el tanque.',
+      ['Pedí que midan el ánodo y lo cambien si está consumido.', 'Que purguen el sedimento del tanque.', 'Si hay heladas en tu zona, que revisen la protección de los caños.'],
+      [['Ánodo de magnesio para termotanque solar', '1, según modelo']], { mes: 4 })] },
+  { id: 'freezer', n: 'Freezer', i: 'snowflake', z: 'Lavadero', k: 'freezer congelador', t: [
+    t('descongelar', 'Descongelar y revisar burletes', '6m', 1, 120, 'Con más de medio centímetro de hielo gasta de más.',
+      ['Pasá la comida a una conservadora con hielo.', 'Desenchufalo y dejá la puerta abierta, con trapos abajo.', 'Sacá el hielo flojo a mano o con espátula plástica.', 'Limpiá con agua y bicarbonato, secá y revisá el burlete.', 'Enchufalo y esperá a que enfríe antes de volver a cargarlo. Si es no frost, limpiá solo burletes y rejilla.'],
+      [['Bicarbonato de sodio', '1']], { h: ['Conservadora', 'Trapos', 'Espátula plástica'], ojo: 'No uses cuchillos ni nada con punta: una perforación del circuito lo arruina.' })] },
+  { id: 'ventilador', n: 'Ventilador de techo', i: 'fan', z: 'Dormitorio', k: 'ventilador ventiladores', t: [
+    t('limpiar', 'Limpiar aspas y ajustar tornillos', '6m', 1, 25, 'Si bambolea, se va aflojando solo.',
+      ['Cortá la térmica del circuito.', 'Envolvé cada aspa con una funda vieja y arrastrá la tierra hacia adentro.', 'Ajustá los tornillos de aspas y soporte.', 'Encendelo en baja y mirá que no oscile ni haga ruido.'],
+      [], { h: ['Escalera', 'Destornillador', 'Funda de almohada vieja'], ojo: 'Si el soporte se mueve en el techo, no lo uses hasta fijarlo.', mes: 10 })] },
+  { id: 'microondas', n: 'Microondas', i: 'microwave', z: 'Cocina', k: 'microondas', t: [
+    t('limpiar', 'Limpiar interior y revisar la puerta', '1m', 1, 15, 'La grasa pegada puede chispear.',
+      ['Calentá una taza de agua con limón, con un palito de madera adentro, 2 a 3 minutos.', 'Esperá 5 minutos y pasá un trapo.', 'Lavá el plato y el aro.', 'Mirá que la puerta cierre bien y que el burlete no esté roto. Si está dañada, no lo uses.'],
+      [], { ojo: 'Nunca lo abras: el capacitor puede dar una descarga mortal aun desenchufado.' })] },
+  { id: 'cafetera', n: 'Cafetera', i: 'coffee', z: 'Cocina', k: 'cafetera nespresso espresso', t: [
+    t('descalcificar', 'Descalcificar', '3m', 1, 40, 'El sarro enfría el café y tapa la máquina.',
+      ['Prepará el descalcificador en la dosis del envase.', 'Hacelo pasar con el programa de la máquina o en tandas, sin café.', 'Enjuagá con dos tanques de agua limpia.', 'Lavá bandeja, tanque y portafiltro.'],
+      [['Descalcificador para cafetera', '1']], { ojo: 'Usá el producto que indica el manual: en algunas, el vinagre daña las gomas.' })] },
+  { id: 'aspiradora', n: 'Aspiradora o robot', i: 'bot', z: 'Living', k: 'aspiradora aspiradoras robot', t: [
+    t('limpiar', 'Limpiar filtro, cepillo y sensores', '1m', 1, 20, 'Con el filtro tapado, aspira poco y fuerza el motor.',
+      ['Apagala o desenchufala.', 'Golpeá el filtro, y lavalo solo si dice que es lavable.', 'Cortá el pelo enroscado en cepillo y ruedas.', 'En robots, pasá un paño seco por sensores y contactos de carga.', 'Secá todo por completo antes de armar.'],
+      [], { h: ['Tijera', 'Paño seco'] }),
+    t('filtro', 'Cambiar filtro y cepillo', '12m', 1, 10, 'Los plazos cambian según uso y modelo.',
+      ['Buscá el modelo en la etiqueta.', 'Cambiá el filtro y el cepillo gastados.', 'Reiniciá el contador en la app si es robot.'],
+      [['Filtro para aspiradora', '1, según modelo'], ['Cepillo para aspiradora', '1, según modelo']])] },
+  { id: 'alarma', n: 'Alarma y cámaras', i: 'cctv', z: 'Living', k: 'alarma alarmas camaras cctv videoportero', t: [
+    t('probar', 'Probar sensores, sirena y cámaras', '3m', 1, 20, 'Una alarma sin batería no avisa que no anda.',
+      ['Avisá a la central de monitoreo, si tenés.', 'Activala y disparala desde cada sensor.', 'Cortá la corriente un momento y comprobá que siga con batería.', 'Limpiá los lentes y verificá que se esté grabando.', 'Sacá los usuarios y claves que ya no correspondan.'],
+      [['Pilas para sensores', 'según modelo']])] },
+  { id: 'pecera', n: 'Pecera', i: 'fish', z: 'Living', k: 'pecera acuario peces', t: [
+    t('agua', 'Cambio parcial de agua', '14d', 1, 40, 'Los desechos se acumulan aunque el agua se vea limpia.',
+      ['Desenchufá calentador, filtro y luz antes de meter la mano.', 'Sacá un cuarto del agua sifonando el fondo. Nunca la cambies toda.', 'Prepará agua a la misma temperatura, con anticloro en la dosis del envase.', 'Agregala despacio y volvé a enchufar cuando el calentador esté cubierto.', 'Mirá que los peces coman y naden normal.'],
+      [['Anticloro para acuario', '1'], ['Sifón para pecera', '1']], { h: ['Balde de uso exclusivo'] }),
+    t('filtro', 'Enjuagar el filtro', '1m', 1, 20, 'Las bacterias buenas viven ahí: se enjuaga, no se desinfecta.',
+      ['Desenchufá el filtro.', 'Enjuagá la esponja en el agua que sacaste de la pecera, no bajo la canilla: el cloro mata las bacterias.', 'Limpiá la turbina.', 'No cambies todo el material filtrante a la vez.'],
+      [['Material filtrante para acuario', '1, según modelo']])] },
+  { id: 'instrumentos', n: 'Instrumentos de música', i: 'guitar', z: 'Living', k: 'instrumento instrumentos musica guitarra piano violin teclado', t: [
+    t('limpiar', 'Limpiar y controlar la humedad', '1m', 1, 15, 'La humedad fuera de rango despega y raja la madera.',
+      ['Pasá un paño seco y suave después de tocar, también por las cuerdas.', 'Mantené el ambiente entre 40 y 60 % de humedad.', 'Alejalos de estufa, aire y sol directo.', 'Guardalos en su estuche si no los usás.'],
+      [['Higrómetro', '1'], ['Paño de microfibra', '1']]),
+    t('cuerdas', 'Cambiar cuerdas', '4m', 1, 40, 'Oxidadas suenan opacas y se cortan. Si no tenés instrumentos de cuerda, desactivala.',
+      ['Cambialas de a una para no soltar toda la tensión.', 'Aprovechá para limpiar el diapasón.', 'Usá el mismo calibre.', 'Estirá suave y afiná varias veces.'],
+      [['Juego de cuerdas', '1, según instrumento']], { h: ['Afinador', 'Alicate'] }),
+    t('ajuste', 'Ajuste o afinación profesional', '12m', 4, 90, 'Un piano se afina al menos una vez por año.',
+      ['Contratá un luthier o afinador.', 'Pedí que revise trastes, puente, clavijas o mecánica.', 'Preguntá qué conviene hacer ahora y qué puede esperar.'], [])] },
+  { id: 'pellet', n: 'Estufa a pellet', i: 'flame-kindling', z: 'Living', k: 'pellet pellets', t: [
+    t('cenizas', 'Limpiar brasero y cenizas', '7d', 1, 15, 'Con el brasero tapado enciende mal y ensucia el vidrio.',
+      ['Esperá a que esté fría y apagada.', 'Aspirá cenizas con aspiradora apta.', 'Destapá los orificios del brasero.', 'Limpiá el vidrio con papel húmedo.'],
+      [], { h: ['Aspiradora de cenizas'], temp: [5, 9] }),
+    t('service', 'Service anual y conducto', '12m', 4, 120, 'Controla ventiladores, juntas y salida de humos.',
+      ['Contratá el servicio técnico antes del frío.', 'Que limpie el conducto y el intercambiador.', 'Que revise juntas y sensores.'], [], { ojo: 'Poné un detector de monóxido en ese ambiente.', mes: 4, urge: true })] },
+  { id: 'ablandador', n: 'Ablandador de agua', i: 'filter', z: 'Lavadero', k: 'ablandador', t: [
+    t('sal', 'Controlar y reponer la sal', '1m', 1, 10, 'Sin sal deja de ablandar.',
+      ['Abrí el depósito y mirá el nivel.', 'Rompé la costra de sal, si se formó.', 'Completá sin pasar la marca del fabricante.'],
+      [['Sal para ablandador', '1 bolsa']])] },
+  { id: 'generador', n: 'Grupo electrógeno o UPS', i: 'battery-charging', z: 'Exterior', k: 'generador electrogeno ups', t: [
+    t('probar', 'Arranque de prueba', '1m', 2, 25, 'Un generador que no se usa no arranca el día del corte.',
+      ['Ponelo afuera, lejos de puertas y ventanas.', 'Mirá aceite y combustible.', 'Hacelo andar 15 minutos con algo enchufado.', 'Si es UPS, cortá la entrada y medí cuánto aguanta.'],
+      [['Aceite para motor 4 tiempos', 'según manual']], { ojo: 'Nunca adentro ni en un garage: el monóxido mata. Tampoco lo enchufes a un tomacorriente de la casa: hace falta una llave conmutadora instalada por un electricista.', urge: true })] },
+
+  // Cochera
+  { id: 'auto', n: 'Auto', i: 'car', z: 'Cochera', k: 'auto autos coche camioneta vehiculo', t: [
+    t('neumaticos', 'Presión y estado de neumáticos', '1m', 1, 15, 'Con baja presión gastás más nafta y frenás peor.',
+      ['Medí con los neumáticos fríos.', 'Usá la presión de la etiqueta de la puerta o del manual, no la del costado de la goma.', 'Incluí el auxilio.', 'Mirá cortes, globos y el testigo de desgaste: el mínimo es 1,6 mm.'],
+      [['Medidor de presión de neumáticos', '1']], { ojo: 'Un globo en el costado se cambia ya: puede reventar.', urge: true }),
+    t('niveles', 'Niveles de aceite y líquidos', '1m', 1, 15, 'Quedarse sin aceite o refrigerante rompe el motor.',
+      ['En piso plano y con el motor frío, sacá la varilla, limpiala y volvé a medir.', 'El aceite va entre mínimo y máximo. Completá de a poco, del tipo que dice el manual.', 'Mirá el refrigerante por afuera del depósito.', 'Si bajó el líquido de frenos, no lo completes y listo: hacé revisar los frenos.', 'Llená el lavaparabrisas.'],
+      [['Aceite de motor', 'según manual'], ['Líquido refrigerante', 'según manual']], { h: ['Trapo', 'Embudo'], ojo: 'Nunca abras el circuito de refrigerante caliente: sale a presión y quema.' }),
+    t('aceite', 'Cambio de aceite y filtro', '12m', 4, 45, 'Lo que llegue antes, meses o kilómetros. Manda el manual de tu auto.',
+      ['Averiguá en el manual la viscosidad y la norma exactas.', 'Pedí precio con y sin materiales: a veces conviene llevar aceite y filtro.', 'Pedí que te muestren el filtro viejo.', 'Que anoten kilómetros y fecha.'], [], { km: 10000 }),
+    t('filtroaire', 'Cambiar filtro de aire del motor', '12m', 1, 15, 'Es de lo más fácil del auto y en el taller se cobra aparte.',
+      ['Con el motor apagado, abrí las trabas de la caja del filtro.', 'Sacá el viejo mirando cómo va puesto.', 'Limpiá la caja con un trapo, sin que caiga nada al conducto.', 'Poné el nuevo en la misma posición y cerrá.'],
+      [['Filtro de aire para auto', '1, según modelo']], { h: ['Destornillador'], km: 15000 }),
+    t('habitaculo', 'Cambiar filtro de habitáculo', '12m', 1, 20, 'Mejora el aire y el olor. Suele estar detrás de la guantera.',
+      ['Buscá la ubicación en el manual.', 'Destrabá la guantera o la tapa.', 'Fijate la flecha de flujo antes de sacarlo.', 'Colocá el nuevo con la flecha igual.'],
+      [['Filtro de habitáculo', '1, según modelo']], { km: 15000 }),
+    t('escobillas', 'Cambiar escobillas', '12m', 1, 10, 'Si dejan rayas o chillan, ya están.',
+      ['Medí las dos: suelen ser distintas.', 'Levantá el brazo y poné un trapo sobre el vidrio.', 'Apretá la traba y sacá la vieja.', 'Calzá la nueva hasta el clic y probá con agua.'],
+      [['Escobillas limpiaparabrisas', '1 par, según modelo']], { h: ['Cinta métrica', 'Trapo'] }),
+    t('bateria', 'Revisar la batería', '6m', 2, 20, 'Suele avisar antes: arranque lento y luces flojas.',
+      ['Con el auto apagado hace horas, medí la tensión: cerca de 12,6 V es buena; por debajo de 12,2 V está muy descargada.', 'Mirá si hay sulfato blanco en los bornes.', 'Para limpiarlos, desconectá primero el negativo y después el positivo.', 'Cepillá, y conectá al revés: positivo y después negativo.'],
+      [], { h: ['Multímetro', 'Llave para bornes', 'Cepillo de alambre', 'Antiparras'], ojo: 'Guantes y nada de chispas ni fuego. En autos con start-stop, consultá el manual antes de desconectar.' }),
+    t('ruedas', 'Rotación, alineación y balanceo', '12m', 4, 60, 'Las gomas duran más y el auto no se va para un lado.',
+      ['Pedí la hoja con los valores de alineación antes y después.', 'Preguntá qué rotación corresponde a tus neumáticos.', 'Que ajusten las ruedas al torque indicado.'], [], { km: 10000 }),
+    t('frenos', 'Control de frenos y suspensión', '12m', 4, 60, 'Esto no se hace en casa ni se posterga.',
+      ['Pedí que midan pastillas y discos, y que te digan cuánto queda.', 'Que controlen el líquido de frenos y su fecha de cambio.', 'Pedí ver la pieza gastada antes de aprobar el cambio.', 'Si es caro, buscá un segundo presupuesto.'], [], { km: 20000, urge: true, ojo: 'Chillido metálico, pedal blando o vibración al frenar: taller ya.' }),
+    t('distribucion', 'Correa de distribución', '60m', 4, 240, 'Si se corta, puede romper el motor. El plazo cambia mucho según el modelo.',
+      ['Buscá el intervalo exacto en el manual y cargalo acá.', 'Si tu motor usa cadena, desactivá esta tarea.', 'Preguntá si conviene cambiar tensores y bomba de agua a la vez.', 'Si compraste el auto usado sin comprobante, consultalo ahora.'], [], { km: 60000 })] },
+
   // Exterior
-  { id: 'jardin', n: 'Jardín y riego', i: 'trees', z: 'Exterior', k: 'jardin pasto cesped plantas riego arboles patio parque cortadora', t: [
-    t('cesped', 'Cortar el pasto', '14d', 1, 60, 'En invierno estiralo; en verano, por semana si hace falta.',
-      ['Sacá piedras, ramas y juguetes.', 'Cortá solo el tercio superior de la hoja.', 'Repasá los bordes.', 'Limpiá la máquina apagada y desenchufada.'],
-      [], { h: ['Cortadora', 'Bordeadora', 'Antiparras', 'Calzado cerrado'] }),
-    t('poda', 'Podar y revisar el riego', '12m', 2, 180, 'La mayoría de los árboles de hoja caduca se poda en reposo.',
-      ['Sacá primero ramas secas, rotas o cruzadas.', 'Cortá en bisel, sin dejar tocones.', 'Desinfectá la herramienta entre plantas.', 'Encendé el riego y buscá picos tapados o rotos.'],
-      [['Goteros y picos de riego', 'los que falten']], { h: ['Tijera de podar', 'Serrucho de poda', 'Guantes'], ojo: 'Ramas grandes o cerca de cables: siempre un profesional. El arbolado público tiene sus propias reglas.', mes: 7 })] },
+  { id: 'plagas', n: 'Plagas y mosquitos', i: 'bug', z: 'Exterior', k: 'fumigacion fumigar plagas plaga cucarachas hormigas mosquitos ratas roedores dengue', t: [
+    t('agua', 'Vaciar recipientes con agua', '7d', 1, 15, 'El mosquito del dengue pasa de huevo a adulto en más o menos una semana.',
+      ['Recorré patio, balcón y terraza.', 'Vaciá y cepillá portamacetas, baldes y bebederos: los huevos quedan pegados.', 'Da vuelta o tapá lo que junte lluvia.', 'Mirá canaletas, rejillas y la tapa del tanque.'], [], { temp: [10, 5], urge: true }),
+    t('recorrida', 'Buscar rastros y sellar entradas', '3m', 1, 40, 'Sellar sirve más que fumigar.',
+      ['Mirá detrás de heladera y cocina, bajo mesada y rejillas.', 'Guardá la comida en recipientes cerrados y no dejes platos de noche.', 'Sellá grietas y pasos de caños.', 'Poné gel cucarachicida en puntos chicos, lejos de comida, chicos y mascotas.', 'Si hay roedores o vuelve al mes, contratá una empresa habilitada.'],
+      [['Gel cucarachicida', '1 jeringa'], ['Sellador acrílico pintable', '1 cartucho']], { ojo: 'No mezcles insecticidas y respetá la etiqueta. El excremento de roedor no se barre en seco: ventilá, mojalo con lavandina diluida y usá guantes y barbijo.' })] },
   { id: 'pileta', n: 'Pileta', i: 'waves', z: 'Exterior', k: 'pileta piscina alberca natacion cloro', t: [
     t('agua', 'Medir cloro y pH', '7d', 1, 20, 'En temporada, por lo menos una vez por semana.',
       ['Tomá la muestra a unos 30 cm de profundidad.', 'Llevá primero el pH a 7,2–7,6.', 'Después ajustá el cloro libre a 1–3 ppm.', 'Sacá hojas y limpiá los canastos.', 'Esperá el tiempo del envase antes de bañarte.'],
-      [['Kit de medición cloro y pH', '1'], ['Cloro para pileta', 'según volumen'], ['Reductor de pH', '1']], { ojo: 'Agregá el producto al agua, nunca al revés, y no mezcles productos entre sí.' }),
+      [['Kit de medición cloro y pH', '1'], ['Cloro para pileta', 'según volumen'], ['Reductor de pH', '1']], { temp: [11, 3], ojo: 'Agregá el producto al agua, nunca al revés, y no mezcles productos entre sí.' }),
     t('filtro', 'Retrolavar el filtro', '1m', 2, 20, 'Hacelo cuando el manómetro sube respecto del filtro limpio.',
       ['Apagá la bomba.', 'Girá la válvula a retrolavado y encendé hasta que el visor salga claro.', 'Apagá, pasá a enjuague unos segundos, apagá y volvé a filtrar.'],
-      [], { ojo: 'Nunca muevas la válvula con la bomba encendida.' })] },
+      [], { temp: [11, 3], ojo: 'Nunca muevas la válvula con la bomba encendida.' })] },
   { id: 'deck', n: 'Deck y muebles de madera', i: 'fence', z: 'Exterior', k: 'deck madera pergola muebles exterior reposera', t: [
     t('proteger', 'Limpiar y proteger la madera', '12m', 2, 240, 'Sin protección se agrisa, se abre y se astilla.',
       ['Barré y lavá con cepillo. Dejá secar 48 horas.', 'Hundí los clavos o tornillos salidos.', 'Lijá en el sentido de la veta.', 'Aplicá dos manos finas de protector y retirá el exceso.'],
       [['Protector para madera exterior', 'según m²'], ['Lija grano 80 y 120', '4 hojas']], { h: ['Lijadora', 'Pincel', 'Barbijo'], ojo: 'Los trapos con aceite pueden prenderse solos: extendelos afuera hasta que sequen.', mes: 10 })] },
-  { id: 'porton', n: 'Portón automático', i: 'warehouse', z: 'Exterior', k: 'porton garage garaje cochera automatico', t: [
+  { id: 'porton', n: 'Portón automático', i: 'warehouse', z: 'Cochera', k: 'porton garage garaje cochera automatico', t: [
     t('lubricar', 'Lubricar y probar la seguridad', '6m', 2, 30, 'Un portón que no frena puede aplastar a alguien.',
       ['Cortá la corriente.', 'Limpiá guías y lubricá bisagras y rodamientos.', 'Devolvé la corriente y tapá la fotocélula mientras cierra: tiene que frenar.', 'Probá el destrabe manual.'],
       [['Grasa de litio', '1']], { ojo: 'No toques resortes ni cables de contrapeso: tienen mucha tensión.' })] },
@@ -209,9 +324,109 @@ export const TIPOS = [
     t('limpiar', 'Limpieza a fondo', '6m', 1, 45, 'Saca grasa vieja y frena el óxido.',
       ['Calentala, cepillala y dejala enfriar.', 'Sacá cenizas y grasa de la bandeja.', 'Pasá una capa muy fina de aceite sobre el hierro.', 'Mirá que no queden cerdas de metal del cepillo.'],
       [['Cepillo para parrilla', '1']])] },
+
+  // Jardín. Meses pensados para clima templado del hemisferio sur.
+  { id: 'jardin', n: 'Césped y riego', i: 'sprout', z: 'Jardín', k: 'jardin pasto cesped riego patio parque cortadora aspersor', t: [
+    t('cesped', 'Cortar el pasto', '14d', 1, 60, 'En pleno verano puede hacer falta cada semana.',
+      ['Sacá piedras, ramas y juguetes.', 'Cortá solo el tercio superior de la hoja: al ras se seca.', 'En ola de calor, dejalo más alto.', 'Repasá los bordes.', 'Limpiá la máquina apagada y desenchufada.'],
+      [], { h: ['Cortadora', 'Bordeadora', 'Antiparras', 'Calzado cerrado'], temp: [9, 5] }),
+    t('malezas', 'Sacar malezas', '1m', 1, 45, 'Antes de que semillen es mucho más fácil.',
+      ['Hacelo con la tierra húmeda.', 'Sacalas con la raíz entera, haciendo palanca.', 'No tires al compost las que ya tienen semilla.', 'Cubrí la tierra desnuda con 5 cm de mulch o corteza.'],
+      [['Corteza o chips para mulch', 'según superficie']], { h: ['Sacayuyos', 'Guantes'], temp: [9, 4] }),
+    t('fertilizar', 'Airear y fertilizar el césped', '12m', 2, 120, 'En primavera arranca el crecimiento.',
+      ['Rastrillá para sacar pasto muerto.', 'Pinchá el suelo con una horquilla cada 10 a 15 cm donde esté duro.', 'Esparcí el fertilizante en la dosis del envase, con el pasto seco.', 'Regá enseguida para que no queme.'],
+      [['Fertilizante para césped', 'según m²']], { h: ['Rastrillo', 'Horquilla'], mes: 9 }),
+    t('resembrar', 'Resembrar los claros', '12m', 2, 90, 'En otoño hay calor en el suelo y menos evaporación.',
+      ['Rastrillá el claro hasta aflojar 1 a 2 cm.', 'Sembrá la misma variedad, o ryegrass si querés verde en invierno.', 'Tapá con una capa fina de tierra o compost.', 'Regá suave todos los días hasta que nazca y no lo pises.', 'Si es gramilla o bermuda, resembrala en primavera.'],
+      [['Semillas de césped', 'según m²'], ['Tierra fértil', '1 bolsa']], { h: ['Rastrillo'], mes: 3 }),
+    t('riego', 'Revisar y ajustar el riego', '1m', 1, 30, 'Un pico roto se nota en la factura antes que en el pasto.',
+      ['Encendé cada sector y mirá picos tapados, rotos o torcidos.', 'Limpiá los filtros.', 'Regá temprano, pocas veces y profundo, en lugar de un poco todos los días.', 'Ajustá el programador a la estación y saltealo si llovió.'],
+      [['Goteros y picos de riego', 'los que falten']], { temp: [10, 3] }),
+    t('helada', 'Vaciar el riego antes de las heladas', '12m', 1, 40, 'El agua congelada rompe caños y válvulas. Si en tu zona no hiela, desactivala.',
+      ['Cerrá la llave que alimenta el riego.', 'Abrí los puntos bajos y dejá salir el agua.', 'Guardá mangueras y programador a pilas.', 'Aislá las canillas exteriores.'],
+      [['Aislante para caños', 'según largo']], { mes: 5 })] },
+  { id: 'frutales', n: 'Frutales y cítricos', i: 'apple', z: 'Jardín', k: 'frutal frutales citricos limonero naranjo mandarino duraznero ciruelo manzano peral higuera vid parra palta', t: [
+    t('poda', 'Podar frutales de hoja caduca', '12m', 2, 120, 'Entra luz, y la fruta sale mejor y más a mano.',
+      ['Esperá a que no tengan hojas, y elegí un día seco.', 'Sacá primero lo seco, lo enfermo y lo que se cruza.', 'Abrí el centro para que entre luz.', 'Cortá sobre una yema que mire hacia afuera, sin dejar tocón.', 'No saques más de un cuarto de la copa por año.', 'Cerezo y damasco: mejor después de la cosecha, por las enfermedades.'],
+      [], { h: ['Tijera de podar', 'Serrucho de poda', 'Guantes', 'Alcohol'], ojo: 'Desinfectá la tijera entre planta y planta. Con escalera, siempre acompañado.', mes: 7 }),
+    t('citricos', 'Podar cítricos', '12m', 2, 45, 'Se podan poco, después de cosechar y cuando ya no hiela.',
+      ['Sacá ramas secas y las que nacen por debajo del injerto.', 'Cortá los chupones verticales del centro.', 'Levantá apenas las ramas que tocan el suelo.', 'No los peles: el sol quema la corteza.'],
+      [], { h: ['Tijera de podar', 'Guantes'], ojo: 'Tienen espinas.', mes: 9 }),
+    t('curar', 'Tratamiento de invierno', '12m', 2, 60, 'Previene hongos como el torque del duraznero y cochinillas.',
+      ['Juntá y tirá hojas y frutos caídos: guardan hongos.', 'Aplicá fungicida cúprico con la planta sin hojas, en la dosis del envase.', 'Repetí antes de que hinchen las yemas.', 'No apliques con viento, lluvia cercana ni en flor.'],
+      [['Fungicida cúprico', '1'], ['Pulverizador', '1']], { h: ['Guantes', 'Antiparras', 'Barbijo'], ojo: 'Respetá la etiqueta, incluido el tiempo de espera antes de cosechar.', mes: 6 }),
+    t('ralear', 'Ralear y fertilizar', '12m', 1, 60, 'Menos fruta, pero más grande, y no se quiebran ramas.',
+      ['Cuando la fruta tenga el tamaño de una nuez, sacá las más chicas y dañadas.', 'Dejá un puño de distancia entre una y otra.', 'Agregá compost alrededor, sin tocar el tronco.', 'Regá profundo.'],
+      [['Compost', '1 bolsa por planta']], { mes: 11 })] },
+  { id: 'rosales', n: 'Rosales', i: 'flower-2', z: 'Jardín', k: 'rosal rosales rosa rosas', t: [
+    t('poda', 'Poda de invierno', '12m', 2, 40, 'De acá depende la floración de primavera. Si hiela fuerte en tu zona, esperá a fines de agosto.',
+      ['Sacá madera seca, enferma y ramas finas.', 'Dejá de 3 a 5 ramas fuertes, abiertas en forma de copa.', 'Cortalas a 3 a 5 yemas, en bisel, medio centímetro sobre una que mire afuera.', 'A los trepadores no les cortes las guías principales: solo las laterales.', 'Juntá todas las hojas caídas.'],
+      [], { h: ['Tijera de podar', 'Guantes de cuero', 'Alcohol'], mes: 7 }),
+    t('flores', 'Cortar flores marchitas', '14d', 1, 15, 'Así vuelve a florecer en lugar de hacer semilla.',
+      ['Cortá sobre la primera hoja de cinco folíolos.', 'Sacá los brotes que nacen por debajo del injerto.', 'Mirá pulgones en los brotes y manchas en las hojas.'],
+      [], { h: ['Tijera de podar', 'Guantes'], temp: [10, 4] }),
+    t('fertilizar', 'Fertilizar y prevenir hongos', '2m', 1, 25, 'Mancha negra y oídio aparecen con humedad y poco aire.',
+      ['Regá al pie, a la mañana, sin mojar las hojas.', 'Sacá las hojas manchadas y tiralas a la basura, no al compost.', 'Fertilizá con la tierra húmeda.', 'Si vuelve, usá un fungicida para rosales según la etiqueta.'],
+      [['Fertilizante para rosales', '1'], ['Fungicida para rosales', '1, solo si hay manchas']], { temp: [9, 3] })] },
+  { id: 'arbustos', n: 'Arbustos y cercos', i: 'leaf', z: 'Jardín', k: 'arbusto arbustos cerco ligustro ligustrina hortensia hortensias azalea jazmin laurel buxus', t: [
+    t('cerco', 'Recortar el cerco', '2m', 2, 90, 'Poco y seguido queda más tupido que una poda grande.',
+      ['Fijate antes que no haya nidos.', 'Tendé un hilo para que quede derecho.', 'Cortá la base un poco más ancha que arriba, así le llega luz.', 'No recortes con heladas ni en plena ola de calor.'],
+      [], { h: ['Cortacerco o tijera', 'Hilo', 'Guantes', 'Antiparras'], ojo: 'Si es eléctrico, pasá el cable por el hombro y usá disyuntor.', temp: [9, 4] }),
+    t('primavera', 'Podar los que florecen en primavera', '12m', 2, 45, 'Azalea, corona de novia, forsitia: si los podás en invierno, perdés la flor.',
+      ['Esperá a que termine la floración.', 'Sacá desde la base un tercio de las ramas más viejas.', 'Acortá las que se escapan de la forma.'], [], { h: ['Tijera de podar'], mes: 11 }),
+    t('verano', 'Podar hortensias y los que florecen en verano', '12m', 2, 45, 'Al final del invierno, cuando ya se ven las yemas.',
+      ['Hortensia común: cortá la flor seca sobre el primer par de yemas gordas. No más abajo, porque ahí está la flor.', 'Sacá desde la base alguna rama vieja.', 'En los que florecen en ramas nuevas, podá más fuerte.'], [], { h: ['Tijera de podar'], mes: 8 })] },
+  { id: 'arboles', n: 'Árboles', i: 'trees', z: 'Jardín', k: 'arbol arboles pino eucalipto fresno jacaranda', t: [
+    t('revisar', 'Revisar ramas y raíces', '6m', 1, 20, 'Conviene verlo antes de la tormenta.',
+      ['Buscá ramas secas, rajadas o colgando sobre techo, autos y cables.', 'Mirá huecos, hongos en la base o inclinación nueva.', 'Controlá raíces cerca de caños, veredas y paredes.', 'Si algo te preocupa, consultá a un ingeniero agrónomo o arborista.'], []),
+    t('poda', 'Podar en reposo', '12m', 4, 180, 'Vos podés sacar ramas finas desde el piso. El resto, contratalo.',
+      ['Pedí poda selectiva, no «desmoche»: deja el árbol débil y peligroso.', 'Pedí seguro de los trabajadores y que se lleven las ramas.', 'Que no saquen más de un cuarto de la copa.', 'El corte va junto al cuello de la rama, sin dejar tocón ni pintarlo.'],
+      [], { ojo: 'Nunca cerca de cables. Los árboles de la vereda suelen ser del municipio: pedí autorización.', mes: 7 }),
+    t('plantar', 'Plantar o trasplantar', '12m', 2, 90, 'En invierno, dormidos, sufren menos. Si no vas a plantar, desactivala.',
+      ['Averiguá el tamaño adulto y alejalo de casa, caños y cables.', 'Hacé un pozo del doble del ancho del pan de tierra, y no más hondo.', 'El cuello queda al nivel del suelo, nunca enterrado.', 'Rellená, apisoná suave y poné tutor flojo.', 'Regá 20 litros por semana el primer verano.'],
+      [['Tutor de madera', '1 por árbol'], ['Compost', '1 bolsa por árbol']], { h: ['Pala'], mes: 7 })] },
+  { id: 'trepadoras', n: 'Enredaderas', i: 'clover', z: 'Jardín', k: 'enredadera enredaderas trepadora trepadoras glicina bignonia hiedra buganvilla', t: [
+    t('poda', 'Podar y guiar', '12m', 2, 90, 'Al final del invierno para la mayoría.',
+      ['Santa rita: después de la última helada, acortá las ramas largas. Tiene espinas.', 'Glicina: dejá 2 o 3 yemas en cada rama lateral.', 'Jazmín y las que florecen en primavera: recién después de la flor.', 'Atá las guías con cinta blanda, sin ahorcarlas.'],
+      [['Cinta para atar plantas', '1 rollo']], { h: ['Tijera de podar', 'Guantes', 'Escalera'], mes: 8 }),
+    t('control', 'Despejar canaletas, tejas y cables', '4m', 2, 40, 'Se meten bajo tejas y persianas y levantan revoques.',
+      ['Cortá lo que llegue a techo, canaletas, ventanas y cables.', 'Mirá si hay grietas o humedad detrás.', 'La hiedra se despega de a poco: tirar fuerte arranca el revoque.'], [], { h: ['Tijera de podar', 'Escalera'], ojo: 'Si tocan un cable de luz, no cortes: llamá a la distribuidora.' })] },
+  { id: 'macetas', n: 'Macetas y balcón', i: 'flower', z: 'Jardín', k: 'maceta macetas balcon suculentas cactus malvon', t: [
+    t('regar', 'Controlar riego y sacar hojas secas', '7d', 1, 15, 'En verano, al sol, pueden necesitar agua todos los días.',
+      ['Meté el dedo 2 cm: si está seco, regá hasta que salga agua abajo.', 'Vaciá los platos a la media hora: pudren raíces y crían mosquitos.', 'Sacá flores y hojas secas.', 'Mirá el revés de las hojas por si hay bichos.'], [['Regadera', '1']]),
+    t('fertilizar', 'Fertilizar', '1m', 1, 15, 'La maceta se queda sin nutrientes rápido.',
+      ['Regá primero: sobre tierra seca, quema.', 'Usá la dosis del envase o menos.', 'No fertilices plantas enfermas o recién trasplantadas.'], [['Fertilizante líquido para plantas', '1']], { temp: [9, 3] }),
+    t('trasplante', 'Trasplantar a una maceta más grande', '24m', 1, 60, 'Si salen raíces por abajo o el agua pasa de largo, ya es hora.',
+      ['Elegí una maceta solo 3 a 5 cm más ancha y con agujeros.', 'Sacá la planta sosteniéndola de la base.', 'Aflojá las raíces enroscadas y cortá las podridas.', 'Ponela a la misma altura, completá con sustrato y regá.', 'Dejala una semana sin sol fuerte.'],
+      [['Sustrato para macetas', '1 bolsa'], ['Maceta', 'una medida más']], { mes: 9 })] },
+  { id: 'interior', n: 'Plantas de interior', i: 'vegan', z: 'Living', k: 'interiores potus monstera ficus helecho sansevieria orquidea', t: [
+    t('regar', 'Controlar el riego', '7d', 1, 10, 'Se mueren más por exceso de agua que por falta.',
+      ['Tocá la tierra: regá solo si los primeros 2 a 3 cm están secos.', 'Suculentas y sansevieria: dejala secar del todo.', 'No dejes agua en el plato.', 'En invierno, espaciá.'], []),
+    t('limpiar', 'Limpiar hojas y buscar plagas', '1m', 1, 20, 'El polvo tapa la luz y esconde cochinillas.',
+      ['Pasá un paño húmedo por los dos lados de la hoja.', 'Buscá algodoncitos blancos, telitas o melaza pegajosa.', 'Si hay plaga, separá la planta y limpiala con jabón potásico.', 'Girala un cuarto de vuelta hacia la luz.'], [['Jabón potásico', '1, solo si hay plaga']], { ojo: 'Potus, monstera y otras son tóxicas si las mastican mascotas o chicos: ponelas en alto.' }),
+    t('trasplante', 'Trasplantar y renovar sustrato', '24m', 1, 45, 'En primavera se recuperan más rápido.',
+      ['Elegí una maceta apenas más grande, con agujeros.', 'Sacudí la tierra vieja y cortá raíces podridas.', 'Completá con sustrato aireado y regá.', 'Las orquídeas van en corteza, no en tierra.'],
+      [['Sustrato para plantas de interior', '1 bolsa']], { mes: 9 })] },
+  { id: 'huerta', n: 'Huerta y aromáticas', i: 'shovel', z: 'Jardín', k: 'huerta aromaticas albahaca romero lavanda tomates compost compostera verduras', t: [
+    t('semana', 'Regar, atar y cosechar', '7d', 1, 30, 'Cosechar seguido hace que siga dando.',
+      ['Regá al pie, temprano.', 'Atá tomates y sacales los brotes de las axilas.', 'Cosechá lo que esté a punto.', 'Mirá pulgones, orugas y caracoles, y sacalos a mano.'], [['Tutores y cinta para atar', 'según plantas']], { temp: [9, 5] }),
+    t('verano', 'Sembrar la huerta de verano', '12m', 1, 120, 'Tomate, morrón, zapallito, albahaca y chaucha.',
+      ['Sacá los restos de invierno y mezclá 3 a 5 cm de compost.', 'Empezá tomate y morrón en almácigo, bajo techo.', 'Pasalos afuera cuando ya no haya riesgo de heladas.', 'No repitas la familia en el mismo lugar que el año anterior.'],
+      [['Semillas de huerta de primavera y verano', '1 juego'], ['Compost', 'según m²']], { mes: 9 }),
+    t('invierno', 'Sembrar la huerta de invierno', '12m', 1, 90, 'Lechuga, acelga, espinaca, habas, arvejas y ajo.',
+      ['Sacá las plantas agotadas de verano.', 'Agregá compost y emparejá.', 'Sembrá en líneas y raleá cuando nazcan.', 'Plantá el ajo en otoño, con la punta hacia arriba.'],
+      [['Semillas de huerta de otoño e invierno', '1 juego']], { mes: 3 }),
+    t('aromaticas', 'Podar lavanda, romero y salvia', '12m', 1, 25, 'Sin poda se hacen leñosas y se abren.',
+      ['Hacelo después de la flor.', 'Cortá un tercio, siempre dejando hojas verdes.', 'No cortes hasta la madera vieja: ahí no rebrotan.'], [], { h: ['Tijera de podar'], mes: 3 }),
+    t('compost', 'Mover y equilibrar el compost', '1m', 1, 15, 'Sin aire huele mal; sin humedad se frena.',
+      ['Dalo vuelta con una horquilla.', 'Si está húmedo o huele, agregá hojas secas o cartón.', 'Si está seco, mojalo.', 'No tires carne, lácteos ni aceite.'], [])] },
 ];
 
 export const TIPO = Object.fromEntries(TIPOS.map(x => [x.id, x]));
+
+// Qué puede haber en un ambiente según su uso: lo propio y lo que a veces va ahí.
+export const propios = uso => TIPOS.filter(x => x.z === uso);
+export const posibles = uso => [...propios(uso), ...(EXTRA[uso] || []).map(id => TIPO[id])];
 
 // Reparaciones frecuentes: misma ficha, sin frecuencia.
 export const REPARACIONES = [
@@ -245,4 +460,46 @@ export const REPARACIONES = [
   ['wind', 'aire acondicionado gotea no enfria adentro split agua', t('r-aire', 'Aire que gotea o enfría poco', '', 2, 40, 'Empezá por filtros y desagüe: es lo más común.',
     ['Apagalo y cortá la corriente.', 'Lavá los filtros y dejalos secar.', 'Buscá la manguera de desagüe afuera: que no esté doblada ni tapada.', 'Aspirá la punta con aspiradora de líquidos para destaparla.', 'Si forma hielo o sigue sin enfriar, llamá a un técnico.'],
     [], { h: ['Aspiradora de líquidos', 'Trapo'] })],
+  ['washing-machine', 'lavarropas desagota centrifuga agua tambor lleno queda', t('r-lavarropas', 'Lavarropas que no desagota o no centrifuga', '', 1, 40, 'Lo más común es el filtro tapado. Si no saca el agua, tampoco centrifuga.',
+    ['Desenchufalo y esperá a que el agua esté fría.', 'Mirá que la manguera de desagüe no esté doblada ni tapada.', 'Abrí el filtro de a poco, con bandeja y trapos, y sacá lo que haya.', 'Repartí la ropa: con poca carga o desbalanceada, muchos no centrifugan.', 'Probá un ciclo de desagote. Si la bomba zumba y no saca agua, o no suena, es la bomba: service.'],
+    [['Bomba de desagote para lavarropas', '1, solo si falla']], { h: ['Bandeja', 'Trapos'] })],
+  ['refrigerator', 'heladera freezer no enfria agua abajo pierde hielo', t('r-heladera', 'Heladera que no enfría o junta agua', '', 1, 45, 'Antes del service, descartá suciedad, burletes y desagüe.',
+    ['Controlá que el termostato no se haya movido y que haya aire atrás.', 'Desenchufala y aspirá la rejilla del condensador.', 'Probá el burlete con un papel: tiene que ofrecer resistencia.', 'Si hay agua abajo de los cajones, destapá el orificio de desagüe del fondo con agua tibia y un alambre forrado.', 'Si hay hielo en la pared del fondo, descongelala 24 horas.', 'Si el motor no arranca o sigue igual, técnico.'],
+    [['Burlete para heladera', '1, según modelo, solo si no cierra']], { h: ['Aspiradora', 'Trapos'] })],
+  ['cylinder', 'termotanque electrico agua caliente fria no calienta', t('r-termotanque', 'Termotanque eléctrico sin agua caliente', '', 3, 60, 'Puede ser la térmica, el termostato o la resistencia.',
+    ['Fijate si saltó la térmica. Si vuelve a saltar, no insistas: electricista.', 'Controlá la perilla de temperatura.', 'Esperá: después de vaciarse puede tardar más de una hora.', 'Con la térmica cortada, buscá el botón de rearme del termostato en el manual.', 'Cambiar la resistencia exige cortar la corriente, comprobar que no hay tensión, vaciarlo y cambiar la junta. Si no lo hiciste antes, contratá.'],
+    [['Resistencia para termotanque', '1, según modelo'], ['Junta para termotanque', '1, según modelo']], { h: ['Buscapolo', 'Multímetro', 'Manguera'], ojo: 'Agua y 220 V. Este paso a paso es solo para termotanques eléctricos: si es a gas, gasista.' })],
+  ['flame', 'calefon calefactor termotanque gas no enciende prende piloto apaga', t('r-piloto', 'Calefón o calefactor a gas que no enciende', '', 4, 15, 'Hay tres cosas para mirar. El resto es de gasista.',
+    ['Si hay olor a gas, no sigas: cerrá la llave, ventilá, no toques interruptores y llamá desde afuera.', 'Fijate si las hornallas prenden: así sabés si hay gas.', 'Si usa pilas para la chispa, cambialas.', 'Seguí el encendido del manual una vez. Si el piloto no queda prendido, llamá a un gasista matriculado.', 'Contale al gasista qué probaste y pedí presupuesto antes de que lo abra.'],
+    [['Pilas para encendido', '2, según modelo']], { ojo: 'No desarmes, no puentees la válvula de seguridad y no tapes ventilaciones.', urge: true })],
+  ['wind', 'aire acondicionado split no enciende prende control remoto', t('r-airenoprende', 'Aire que no enciende', '', 1, 15, 'Muchas veces es el control o la térmica.',
+    ['Cambiá las pilas del control.', 'Mirá el emisor con la cámara del celular mientras apretás un botón: tiene que verse una luz.', 'Probá el botón manual del equipo, debajo de la tapa.', 'Revisá la térmica de ese circuito.', 'Controlá modo y temperatura, y esperá 5 minutos: el compresor arranca con demora.', 'Si titila un código, buscalo en el manual y pasáselo al técnico.'],
+    [['Pilas AAA', '2'], ['Control remoto universal para aire', '1, solo si falla']])],
+  ['utensils', 'lavavajillas lava mal sucio platos restos', t('r-lavavajillas', 'Lavavajillas que lava mal', '', 1, 30, 'Filtro, brazos y carga explican casi todo.',
+    ['Limpiá el filtro bajo la canilla.', 'Destapá los orificios de los brazos y comprobá que giren sin chocar.', 'Reponé sal y abrillantador.', 'No encimes platos y sacá los restos antes de cargar.', 'Corré un ciclo vacío y caliente con limpiador.'],
+    [['Limpiador para lavavajillas', '1'], ['Sal para lavavajillas', '1']])],
+  ['cooking-pot', 'hornalla cocina anafe no prende enciende chispa quemador', t('r-hornalla', 'Hornalla que no prende', '', 1, 25, 'Suele estar húmeda, tapada o mal apoyada.',
+    ['Cerrá la llave de esa hornalla y esperá a que se enfríe.', 'Sacá la tapa y el quemador, lavalos y destapá los orificios con un alfiler.', 'Secá todo, incluida la bujía, y limpiala con un cepillo suave.', 'Armá con la tapa bien centrada.', 'Si no hay chispa en ninguna, mirá pilas o enchufe. Si no sale gas en una sola, gasista.'],
+    [], { h: ['Alfiler', 'Cepillo de dientes'], ojo: 'Si sentís olor a gas que no se va: cerrá la llave general, ventilá y no enciendas nada.' })],
+  ['car', 'auto coche no arranca bateria puentear cables', t('r-auto', 'Auto que no arranca por batería', '', 2, 20, 'Si las luces están flojas y hace «clic», casi seguro es la batería.',
+    ['Acercá otro auto de 12 V sin que se toquen, los dos apagados.', 'Cable rojo: positivo de la descargada, después positivo de la buena.', 'Cable negro: negativo de la buena, y la otra punta a un metal sin pintar del motor descargado, lejos de la batería.', 'Encendé el auto bueno, esperá 5 minutos y probá el otro.', 'Sacá los cables en orden inverso y manejá al menos 30 minutos.', 'Si vuelve a pasar, hacé medir batería y alternador antes de comprar.'],
+    [['Cables para puentear batería', '1 juego']], { ojo: 'Invertir los cables quema la electrónica. Si la batería está hinchada, rota o congelada, no lo intentes. En híbridos y eléctricos, seguí solo el manual.' })],
+  ['leaf', 'planta hojas amarillas amarilla marchita caidas seca triste muere', t('r-amarilla', 'Planta amarilla o decaída', '', 1, 20, 'Lo más común es exceso de riego.',
+    ['Tocá la tierra a 3 cm. Mojada y con mal olor: exceso de agua. Seca y despegada de la maceta: falta.', 'Exceso: dejá de regar, vaciá el plato y, si no mejora, sacala y cortá las raíces negras y blandas.', 'Falta: sumergí la maceta 15 minutos y dejá escurrir.', 'Amarillas con nervaduras verdes: le falta hierro, frecuente en cítricos y jazmines.', 'Puntas marrones: aire seco, exceso de fertilizante o sales.', 'Cambiá una sola cosa por vez y esperá dos semanas.'],
+    [['Quelato de hierro', '1, solo con nervaduras verdes'], ['Sustrato para macetas', '1 bolsa, si hay raíces podridas']])],
+  ['bug', 'bichos planta pulgon pulgones cochinilla hojas pegajosas arañuela mosca blanca hormigas plaga hongos manchas', t('r-plaga', 'Bichos u hongos en las plantas', '', 1, 30, 'Empezá por lo menos tóxico: alcanza la mayoría de las veces.',
+    ['Separá la planta de las demás.', 'Pulgones: sacalos con un chorro de agua.', 'Cochinilla: pasale un hisopo con alcohol.', 'Repetí jabón potásico cada 5 a 7 días, tres veces, al atardecer y también bajo la hoja.', 'Polvo blanco o manchas: sacá esas hojas, dale aire y no mojes el follaje. Si avanza, fungicida.', 'Si hay hormigas, controlalas también: protegen a los pulgones.'],
+    [['Jabón potásico', '1'], ['Pulverizador', '1'], ['Fungicida para plantas', '1, solo si hay hongos']], { h: ['Guantes'], ojo: 'No apliques en flor, por las abejas, ni a pleno sol. En comestibles, respetá los días de espera de la etiqueta.' })],
+  ['sprout', 'cesped pasto seco manchas amarillo pelado claros jardin', t('r-cesped', 'Césped seco o con manchas', '', 1, 40, 'El patrón de la mancha dice la causa.',
+    ['Manchas chicas y redondas, con borde verde fuerte: suele ser orina de perro. Regá mucho ese lugar.', 'Se levanta como una alfombra: buscá gusanos blancos en la raíz.', 'Círculos que crecen con humedad: hongos. Regá menos y de mañana.', 'Parejo y amarillento: falta agua, fertilizante o lo cortaste muy bajo.', 'Corregí la causa y resembrá en otoño o primavera.'],
+    [['Semillas de césped', 'según m²']], { h: ['Pala chica', 'Rastrillo'] })],
 ].map(([i, k, r]) => ({ ...r, i, k }));
+
+// Listas por ocasión. El texto de cada punto es su identificador: si cambia, se destilda.
+export const LISTAS = [
+  { id: 'viaje', n: 'Antes de irte de viaje', i: 'luggage', p: ['Cerrar la llave general de agua', 'Cerrar la llave de gas', 'Desenchufar todo menos la heladera', 'Sacar la basura y la comida que se vence', 'Trabar ventanas, persianas y puertas', 'Probar la alarma y las cámaras', 'Vaciar recipientes con agua en patio y balcón', 'Dejar resueltas plantas y mascotas', 'Dejar llaves y teléfonos a alguien de confianza', 'Pagar o programar lo que vence mientras no estás'] },
+  { id: 'invierno', n: 'Antes del invierno', i: 'thermometer-snowflake', p: ['Service de gasista a calefactores, calefón o caldera', 'Probar los detectores de monóxido y humo', 'Comprobar que las rejillas de ventilación estén libres', 'Limpiar canaletas y rejillas del techo', 'Revisar membrana, tejas y grietas', 'Cambiar burletes gastados', 'Purgar los radiadores', 'Aislar los caños expuestos, si hay heladas', 'Tapar o tratar la pileta'] },
+  { id: 'verano', n: 'Antes del verano', i: 'sun', p: ['Lavar los filtros del aire y pedir el service', 'Limpiar y ajustar los ventiladores', 'Revisar mosquiteros', 'Vaciar recipientes con agua', 'Limpiar los burletes y el condensador de la heladera', 'Limpiar el tanque de agua', 'Poner a punto la pileta y su cerco', 'Revisar el riego'] },
+  { id: 'mudanza', n: 'Al mudarte', i: 'package-open', p: ['Ubicar las llaves de agua, gas y luz', 'Cambiar la combinación de las cerraduras', 'Probar el disyuntor', 'Hacer revisar la instalación de gas', 'Limpiar el tanque de agua', 'Poner detectores de humo y monóxido, y matafuego', 'Buscar humedad y pérdidas antes de poner los muebles', 'Pasar los servicios a tu nombre', 'Guardar manuales y garantías', 'Cargar los elementos en esta app'] },
+  { id: 'alquiler', n: 'Al recibir un alquiler', i: 'key-round', p: ['Sacar fotos y videos con fecha de cada ambiente', 'Abrir todas las canillas y tirar todas las cadenas', 'Probar cada enchufe, luz y el disyuntor', 'Encender cocina, calefón, calefactores y aire', 'Abrir y cerrar todas las ventanas, persianas y puertas', 'Buscar humedad en techos, zócalos y placares', 'Anotar los medidores de luz, gas y agua', 'Hacer un inventario del estado y que lo firmen las dos partes', 'Pedir copia de todas las llaves', 'Acordar por escrito qué arregla cada parte'] },
+];

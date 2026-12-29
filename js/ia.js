@@ -1,10 +1,14 @@
-// Claude, solo cuando la página corre publicada y el visitante lo autoriza. Sin eso, la app usa su catálogo.
+// Claude, por la página publicada o por el servidor local con credenciales. Sin eso, la app usa su catálogo.
 import { TIPOS, TIPO, AMBIENTES } from './catalogo.js';
 let sample = null;
 export const ia = { ok: false, fotos: false };
 
 export async function iniciarIA(alListo) {
-  if (!window.claude?.use) return;
+  if (!window.claude?.use) {
+    try { ia.ok = ia.fotos = !!(await (await fetch('api/datos')).json()).ia; } catch { /* sin servidor */ }
+    if (ia.ok) alListo();
+    return;
+  }
   try {
     sample = await window.claude.use('sample');
     if (!sample) return;
@@ -26,15 +30,22 @@ async function achicar(archivo) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-const pedir = async (texto, fotos) => {
+const base64 = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.onerror = no; f.readAsDataURL(b); });
+
+const pedir = async (tipo, texto, fotos) => {
   const images = await Promise.all([...fotos].slice(0, 4).map(achicar));
+  if (!sample) {
+    const r = await fetch('api/claude', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tipo, texto, fotos: await Promise.all(images.map(base64)) }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }
   return sample.json(texto, images.length ? { images } : {});
 };
 const txt = (v, n = 300) => (typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, n) : '');
 const lista = v => (Array.isArray(v) ? v : []);
 
 export async function reconocer(descripcion, fotos) {
-  const r = await pedir(`Identificá qué cosas de una casa necesitan mantenimiento, según las fotos y la descripción.
+  const r = await pedir('reconocer', `Identificá qué cosas de una casa necesitan mantenimiento, según las fotos y la descripción.
 Descripción: ${JSON.stringify(descripcion)}
 Tipos válidos (id: nombre): ${TIPOS.map(x => `${x.id}: ${x.n}`).join('; ')}.
 Ambientes válidos: ${AMBIENTES.join(', ')}.
@@ -47,7 +58,7 @@ Respondé solo JSON: [{"tipo":"id","nombre":"nombre corto en español","amb":"am
 }
 
 export async function diagnosticar(problema, fotos) {
-  const r = await pedir(`Sos un técnico de mantenimiento del hogar, prudente y concreto. Problema: ${JSON.stringify(problema)}
+  const r = await pedir('falla', `Sos un técnico de mantenimiento del hogar, prudente y concreto. Problema: ${JSON.stringify(problema)}
 Armá una guía breve en español rioplatense. Si involucra gas, tablero eléctrico, estructura o altura peligrosa, dificultad 4 y los pasos son solo qué cortar, qué mirar y a quién llamar.
 Respondé solo JSON: {"titulo":"","porque":"causa más probable y qué tan seguro estás","pasos":["máximo 7"],"materiales":[{"nombre":"","cantidad":""}],"herramientas":[""],"dificultad":1,"minutos":30,"ojo":"riesgo principal"}
 dificultad: 1 fácil, 2 media, 3 difícil, 4 profesional.`, fotos);

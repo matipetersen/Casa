@@ -1,8 +1,27 @@
-// Datos: base compartida si la página corre publicada en Claude; si no, este navegador.
+// Datos, según dónde corre: base compartida (publicada en Claude), servidor local (npm start) o este navegador.
 export const S = { items: [], log: [], compras: [], casa: [] };
 const COLS = Object.keys(S), CLAVE = 'casa:v1:';
-let db = null, avisar = () => {}, fallo = () => {};
+let db = null, api = false, pendientes = 0, version = 0, avisar = () => {}, fallo = () => {};
 const cola = {};
+
+const llamar = async (ruta, op) => {
+  const r = await fetch(ruta, op);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+};
+
+// Trae lo que haya cambiado otro dispositivo, salvo que haya algo propio a medio guardar.
+async function refrescar() {
+  if (document.hidden || pendientes) return;
+  const v = version;
+  try {
+    const d = await llamar('api/datos');
+    if (pendientes || v !== version) return;
+    let cambio = false;
+    for (const c of COLS) if (JSON.stringify(d[c]) !== JSON.stringify(S[c])) { S[c] = d[c]; cambio = true; }
+    if (cambio) avisar();
+  } catch { /* se reintenta solo */ }
+}
 
 export async function abrir(alCambiar, alFallar, alEstado) {
   avisar = alCambiar; fallo = alFallar;
@@ -20,6 +39,17 @@ export async function abrir(alCambiar, alFallar, alEstado) {
       return;
     }
     clearTimeout(lento);
+  } else {
+    let d = null;
+    try { d = await llamar('api/datos'); } catch { /* sin servidor: archivos estáticos */ }
+    if (d) {
+      api = true;
+      for (const c of COLS) S[c] = d[c];
+      setInterval(refrescar, 8000);
+      document.addEventListener('visibilitychange', refrescar);
+      alEstado('listo');
+      return;
+    }
   }
   for (const c of COLS) try { S[c] = JSON.parse(localStorage.getItem(CLAVE + c)) || []; } catch { S[c] = []; }
   addEventListener('storage', e => {
@@ -34,6 +64,11 @@ function escribir(c, id, hacer) {
   if (db) {
     const ruta = `${c}/${id}`;
     cola[ruta] = (cola[ruta] || Promise.resolve()).then(() => hacer(db.doc(ruta))).catch(e => fallo(e));
+  } else if (api) {
+    const ruta = `api/datos/${c}/${id}`;
+    pendientes++; version++;
+    const r = { set: v => llamar(ruta, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(v) }), delete: () => llamar(ruta, { method: 'DELETE' }) };
+    cola[ruta] = (cola[ruta] || Promise.resolve()).then(() => hacer(r)).catch(e => fallo(e)).finally(() => pendientes--);
   } else {
     try { localStorage.setItem(CLAVE + c, JSON.stringify(S[c])); } catch (e) { fallo(e); }
   }

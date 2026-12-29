@@ -118,7 +118,7 @@ dd { font-weight: 600; overflow-wrap: anywhere; }
 .mes span small { display: block; color: var(--gris); font-size: 14px; }
 
 /* Reparar y compras */
-#rt { margin-top: 36px; }
+#rt, #rh { margin-top: 36px; }
 .fallas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 14px; }
 .fallas button { display: flex; align-items: center; gap: 14px; width: 100%; height: 100%; padding: 16px; background: var(--azul2); border-radius: 6px; }
 .fallas button:hover { background: #d9e1f9; }
@@ -149,6 +149,7 @@ dialog .cab p { color: var(--gris); }
 .datos span { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
 .datos .nivel { gap: 3px; }
 .ojo { display: flex; gap: 12px; margin-top: 14px; padding: 12px 14px; background: #fdecea; color: #7d150f; border-radius: 6px; }
+.conviene { margin-bottom: 14px; font-weight: 700; }
 .nota { margin-block: 10px; color: var(--gris); font-size: 15px; }
 ol { padding-inline-start: 24px; }
 ol li { margin-bottom: 8px; padding-inline-start: 4px; }

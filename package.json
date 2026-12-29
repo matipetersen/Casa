@@ -1,1 +1,16 @@
-{ "name": "casa-al-dia", "private": true, "type": "module", "scripts": { "start": "python3 -m http.server 8080", "test": "node --test" } }
+{
+  "name": "casa-al-dia",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "red": "node server.mjs --red",
+    "test": "node --test"
+  },
+  "optionalDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  },
+  "engines": {
+    "node": ">=20.12"
+  }
+}

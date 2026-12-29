@@ -8,12 +8,28 @@ App web para llevar el mantenimiento de una casa: qué hay, qué hay que hacerle
 - **Reparar**: guías para fallas comunes, buscables por síntoma.
 - **Compras**: lista con búsquedas en Mercado Libre (o Amazon en España) y Google Shopping.
 
-## Usarla
+Para quien quiere ahorrar: cada ficha dice si conviene hacerlo o contratar, y al registrar una tarea se anota cuánto se gastó y cuánto cobraban.
 
-Sin build ni dependencias:
+## Usarla en tu computadora
 
-    npm start    # http://localhost:8080
-    npm test     # Node 22
+Hace falta [Node](https://nodejs.org) 20.12 o más nuevo.
+
+    npm start        # http://localhost:8080
+    npm run red      # además, desde el celular en el mismo wifi
+    npm test
+
+Con `npm run red`, cualquiera conectado a ese wifi puede ver y cambiar los datos: usalo solo en una red de confianza.
+
+Todo queda en `datos/casa.json`. Copiar ese archivo es hacer un backup.
+
+### Fotos y preguntas a Claude (opcional)
+
+Sin esto la app funciona igual, con su catálogo. Para activarlo:
+
+    npm install
+    ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+
+La clave también puede ir en un archivo `.env` (ver `.env.ejemplo`). Cada consulta se cobra en esa cuenta. El modelo se cambia con `CASA_MODELO`; el que viene por defecto requiere retención de datos de 30 días.
 
 ## Archivos
 
@@ -21,6 +37,7 @@ Sin build ni dependencias:
 | --- | --- |
 | `js/catalogo.js` | Elementos, mantenimientos y reparaciones. Para sumar uno, se edita acá |
 | `js/plan.js` | Fechas, frecuencias y búsqueda (lógica pura, con tests) |
+| `server.mjs` | Servidor local: archivos, datos y Claude |
 | `js/store.js` | Guardado |
 | `js/ia.js` | Reconocer fotos y diagnosticar fallas con Claude |
 | `js/app.js`, `css/app.css` | Pantallas y estilo |
@@ -28,7 +45,8 @@ Sin build ni dependencias:
 
 ## Dónde corre
 
-- **Servida como archivos estáticos**: guarda en `localStorage`, o sea en ese navegador. Sin fotos ni preguntas a Claude: la descripción y las fallas se resuelven con el catálogo.
+- **Servidor local (`npm start`)**: guarda en `datos/casa.json`. Las fotos salen de la computadora solo si las subís, y van a la API de Claude.
+- **Archivos estáticos en cualquier hosting**: guarda en `localStorage`, sin funciones de Claude.
 - **Publicada como artifact en Claude**: guarda en la base del artifact, disponible en todos los dispositivos de la cuenta, y habilita las funciones con Claude. Las fotos se analizan y no se guardan. Capacidades: `{"db": {}, "sample": {"images": true}}`.
 
 Las frecuencias son orientativas: manda el manual de cada equipo y la norma local.

@@ -17,8 +17,7 @@ const PAIS = {
   co: ['Colombia', ml('com.co'), 1], mx: ['México', ml('com.mx'), 1],
   es: ['España', ['Amazon', q => 'https://www.amazon.es/s?k=' + encodeURIComponent(q)], 1],
 };
-const region = (navigator.language.split('-')[1] || '').toLowerCase();
-const casa = () => ({ id: 'casa', pais: PAIS[region] ? region : 'ar', ...S.casa.find(c => c.id === 'casa') });
+const casa = () => ({ id: 'casa', pais: 'ar', ...S.casa.find(c => c.id === 'casa') });
 const pais = () => PAIS[casa().pais] || PAIS.ar;
 const norte = () => !!pais()[2];
 
@@ -32,6 +31,9 @@ const cuando = f => {
   const d = P.dias(P.hoy(), f);
   return d < -1 ? `Atrasada ${-d} días` : d === -1 ? 'Era ayer' : d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : d < 7 ? fmt(f, { weekday: 'long' }) : corta(f);
 };
+const plata = v => `$ ${Math.round(v).toLocaleString('es-AR')}`;
+const ahorro = l => (l.presu ? l.presu - (l.costo || 0) : 0);
+const CONVIENE = ['', 'Hacelo vos: no hace falta pagar mano de obra.', 'Podés hacerlo vos, con tiempo y las herramientas.', 'Si tenés maña, podés. Si no, pedí dos presupuestos.', 'Acá no conviene ahorrar: contratá, y usá esta lista para controlar el trabajo.'];
 const nivel = n => `<span class="nivel n${n}"><i></i><i></i><i></i><i></i>${DIFICULTAD[n]}</span>`;
 const dura = m => (!m ? '' : m < 60 ? `${m} min` : `${String(m / 60 % 1 ? (m / 60).toFixed(1) : m / 60).replace('.', ',')} h`);
 
@@ -72,7 +74,7 @@ const VISTAS = {
       <div class="band dos"><div>${cuerpo}</div><aside>
         <section><h2>En una emergencia</h2><dl>${CORTES.map(([k, n]) => `<dt>${n}</dt><dd>${c[k] ? esc(c[k]) : '<button class="link" data-a="casa">Anotar dónde está</button>'}</dd>`).join('')}
         ${GREMIOS.filter(([k]) => c[k]).map(([k, n]) => `<dt>${n}</dt><dd>${esc(c[k])}</dd>`).join('')}</dl></section>
-        <section><h2>Este año</h2><dl><dt>Hechas</dt><dd>${plural(anio.length, 'tarea', 'tareas')}</dd><dt>Gastado</dt><dd>$ ${gasto.toLocaleString('es-AR')}</dd></dl></section>
+        <section><h2>Este año</h2><dl><dt>Hechas</dt><dd>${plural(anio.length, 'tarea', 'tareas')}</dd><dt>Gastado</dt><dd>${plata(gasto)}</dd><dt>Ahorrado por hacerlo vos</dt><dd>${anio.some(l => l.presu) ? plata(anio.reduce((s, l) => s + ahorro(l), 0)) : 'Anotá cuánto te cobraban al registrar una tarea'}</dd></dl></section>
       </aside></div>`;
   },
 
@@ -115,7 +117,7 @@ const VISTAS = {
   },
 
   reparar() {
-    const r = P.buscarReparacion(texto.falla || '');
+    const r = P.buscarReparacion(texto.falla || ''), hechas = S.log.filter(l => !l.item).sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
     return `<div class="band"><h1>¿Qué se rompió?</h1>
       <form class="contar" data-f="falla"><label class="oculto" for="falla">Problema</label>
         <textarea id="falla" rows="2" placeholder="Ej.: la canilla de la cocina gotea aunque la cierre fuerte">${esc(texto.falla)}</textarea>
@@ -123,7 +125,8 @@ const VISTAS = {
         <button class="btn" ${ocupado ? 'disabled' : ''}>${ico('sparkles')}${ocupado === 'falla' ? 'Pensando…' : 'Preguntarle a Claude'}</button></div>` : ''}</form>
       ${guiaIA ? `<button class="guia-ia" data-a="guiaia"><b>${esc(guiaIA.titulo)}</b><span>Abrir la guía que armó Claude</span></button>` : ''}
       <h2 id="rt">${texto.falla ? (r.length ? 'Esto puede ser' : 'No está entre las guías') : 'Lo más común'}</h2>
-      <ul class="fallas" id="fallas">${fallas(r)}</ul></div>`;
+      <ul class="fallas" id="fallas">${fallas(r)}</ul>
+      ${hechas.length ? `<h2 id="rh">Reparaciones hechas</h2><ul class="mats">${hechas.map(historia).join('')}</ul>` : ''}</div>`;
   },
 
   compras() {
@@ -141,6 +144,7 @@ const VISTAS = {
   },
 };
 
+const historia = l => `<li><span>${esc(l.titulo)}<small>${[corta(l.fecha), l.costo ? `Costó ${plata(l.costo)}` : '', ahorro(l) > 0 ? `Ahorraste ${plata(ahorro(l))}` : '', l.nota].filter(Boolean).map(esc).join(' · ')}</small></span><button class="solo" data-a="borrarlog" data-v="${esc(l.id)}" aria-label="Borrar registro">${ico('x')}</button></li>`;
 const fallas = r => r.map(x => `<li><button data-a="reparacion" data-v="${x.id}">${ico(x.i)}<span><b>${x.titulo}</b>${nivel(x.dif)}</span></button></li>`).join('');
 
 function dibujo(piezas) {
@@ -184,12 +188,20 @@ function guia(t, para) {
   const enLista = n => S.compras.some(c => !c.ok && mismo(c.n, n));
   const comp = (n, cant) => `<li><span>${esc(n)}${cant ? `<small>${esc(cant)}</small>` : ''}</span><button class="link" data-a="sumar" data-n="${esc(n)}" data-c="${esc(cant)}" data-p="${esc(para)}"${enLista(n) ? ' disabled>En la lista' : '>Agregar a compras'}</button></li>`;
   return `<p class="datos">${nivel(t.dif)}${t.min ? `<span>${ico('clock')}${dura(t.min)}</span>` : ''}${t.cada ? `<span>${ico('calendar-days')}${P.textoCada(t.cada)}</span>` : ''}</p>
+    <p class="conviene">${CONVIENE[t.dif]}</p>
     ${t.ia ? '<p class="nota">Esta guía la generó Claude a partir de lo que contaste. Puede equivocarse: ante la duda, consultá a un técnico.</p>' : ''}
     ${t.porque ? `<p>${esc(t.porque)}</p>` : ''}${t.ojo ? `<p class="ojo">${ico('triangle-alert')}<span>${esc(t.ojo)}</span></p>` : ''}
     ${t.pasos.length ? `<h3>${t.dif === 4 ? 'Qué pedir y qué mirar' : 'Cómo se hace'}</h3><ol>${t.pasos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}
     ${t.mat.length ? `<h3>Materiales</h3><ul class="mats">${t.mat.map(m => comp(...m)).join('')}</ul>` : ''}
     ${t.h.length ? `<h3>Herramientas</h3><ul class="mats">${t.h.map(h => comp(h, '')).join('')}</ul>` : ''}`;
 }
+
+const registrar = (f, v) => `<form class="hacer" data-f="${f}" data-v="${esc(v)}"><h3>Registrar como hecha</h3><div class="campos">
+        <label for="hf">Fecha<input id="hf" type="date" required max="${P.hoy()}" value="${P.hoy()}"></label>
+        <label for="hc">Cuánto gastaste<input id="hc" type="number" min="0" step="any" inputmode="decimal" placeholder="Opcional"></label>
+        <label for="hp">Cuánto te cobraban<input id="hp" type="number" min="0" step="any" inputmode="decimal" placeholder="Opcional"></label>
+        <label class="todo" for="hn">Nota<input id="hn" maxlength="300" placeholder="Quién lo hizo, qué se cambió"></label></div>
+        <button class="btn">${ico('check')}Marcar como hecha</button></form>`;
 
 function agenda(t) {
   const p = P.partes(t.cada), q = new URLSearchParams({ action: 'TEMPLATE', text: `${t.titulo} (${t.item.nombre})`, dates: `${t.prox}/${P.masDias(t.prox, 1)}`.replace(/-/g, ''), details: t.pasos.map((x, i) => `${i + 1}. ${x}`).join('\n').slice(0, 1200) });
@@ -202,19 +214,15 @@ const FICHAS = {
     const t = buscarTarea(v); if (!t) return '';
     const p = P.partes(t.cada) || { n: 6, u: 'm' };
     return cab(t.titulo, `${esc(t.item.nombre)}, ${esc(t.item.amb.toLowerCase())}${t.on ? `. ${t.prox < P.hoy() ? '' : 'Próxima: '}${cuando(t.prox).toLowerCase()}` : '. Desactivada'}`) + guia(t, t.item.nombre) + `
-      <form class="hacer" data-f="hacer" data-v="${esc(v)}"><h3>Registrar como hecha</h3><div class="campos">
-        <label for="hf">Fecha<input id="hf" type="date" required max="${P.hoy()}" value="${P.hoy()}"></label>
-        <label for="hc">Costo<input id="hc" type="number" min="0" step="any" inputmode="decimal" placeholder="Opcional"></label>
-        <label class="todo" for="hn">Nota<input id="hn" maxlength="300" placeholder="Quién lo hizo, qué se cambió"></label></div>
-        <button class="btn">${ico('check')}Marcar como hecha</button></form>
+      ${registrar('hacer', v)}
       ${t.on ? `<div class="acciones"><button class="btn sec" data-a="posponer" data-v="${esc(v)}">Posponer una semana</button><a class="btn sec" href="${esc(agenda(t))}" target="_blank" rel="noopener">${ico('calendar-days')}Google Calendar</a></div>` : ''}
       <details><summary>Cambiar frecuencia o fecha</summary><form data-f="ajustar" data-v="${esc(v)}"><div class="campos">
         <label for="an">Cada<input id="an" type="number" min="1" max="600" required value="${p.n}"></label><label for="au">Unidad<select id="au">${opU(p.u)}</select></label>
         <label for="ap">Próxima vez<input id="ap" type="date" required value="${t.prox || P.hoy()}"></label></div>
         <label class="check" for="ao"><input id="ao" type="checkbox"${t.on ? ' checked' : ''}>Incluir en el plan</label><button class="btn sec">Guardar cambios</button></form></details>`;
   },
-  reparacion(v) { const r = REPARACIONES.find(x => x.id === v); return r ? cab(r.titulo) + guia(r, 'Reparación') : ''; },
-  guiaia() { return guiaIA ? cab(guiaIA.titulo) + guia(guiaIA, 'Reparación') : ''; },
+  reparacion(v) { const r = REPARACIONES.find(x => x.id === v); return r ? cab(r.titulo) + guia(r, 'Reparación') + registrar('reparada', r.titulo) : ''; },
+  guiaia() { return guiaIA ? cab(guiaIA.titulo) + guia(guiaIA, 'Reparación') + registrar('reparada', guiaIA.titulo) : ''; },
   item(v) {
     const i = S.items.find(x => x.id === v); if (!i) return '';
     const log = S.log.filter(l => l.item === v).sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
@@ -229,7 +237,7 @@ const FICHAS = {
         <label for="ig">Garantía hasta<input id="ig" type="date" value="${esc(i.garantia)}"></label>
         <label class="todo" for="io">Notas<textarea id="io" rows="2" maxlength="1000" placeholder="Medidas de repuestos, número de serie, quién lo instaló">${esc(i.notas)}</textarea></label></div>
         <div class="acciones"><button class="btn">Guardar</button><button type="button" class="btn sec rojo" data-a="borraritem" data-v="${esc(v)}">${ico('trash-2')}Quitar de la casa</button></div></form>
-      ${log.length ? `<h3>Historial</h3><ul class="mats">${log.map(l => `<li><span>${esc(l.titulo)}<small>${[corta(l.fecha), l.costo ? `$ ${l.costo.toLocaleString('es-AR')}` : '', l.nota].filter(Boolean).map(esc).join(' · ')}</small></span><button class="solo" data-a="borrarlog" data-v="${esc(l.id)}" aria-label="Borrar registro">${ico('x')}</button></li>`).join('')}</ul>` : ''}`;
+      ${log.length ? `<h3>Historial</h3><ul class="mats">${log.map(historia).join('')}</ul>` : ''}`;
   },
   casa() {
     const c = casa(), campo = ([k, n], ph) => `<label class="todo" for="c-${k}">${n}<input id="c-${k}" maxlength="120" placeholder="${ph}" value="${esc(c[k])}"></label>`;
@@ -253,11 +261,11 @@ function mostrar(tipo, v = '') {
 dlg.addEventListener('close', () => { abierto = null; });
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 
-function completar(v, f, costo, nota) {
+function completar(v, f, costo, nota, presu) {
   const t = buscarTarea(v); if (!t) return;
   const antes = t.item, id = nuevoId(), prox = P.siguiente(t, f, norte());
   poner('items', { ...antes, plan: { ...antes.plan, [t.id]: { ...antes.plan?.[t.id], on: true, prox } } });
-  poner('log', { id, item: antes.id, nombre: antes.nombre, tarea: t.id, titulo: t.titulo, fecha: f, costo: costo || 0, nota: nota || '' });
+  poner('log', { id, item: antes.id, nombre: antes.nombre, tarea: t.id, titulo: t.titulo, fecha: f, costo: costo || 0, presu: presu || 0, nota: nota || '' });
   avisar(`Hecha. Vuelve el ${corta(prox)}.`, () => { poner('items', antes); sacar('log', id); });
 }
 
@@ -298,10 +306,10 @@ const ACCION = {
   limpiarcompras() { const c = S.compras.filter(x => x.ok); c.forEach(x => sacar('compras', x.id)); avisar('Lista limpia.', () => c.forEach(x => poner('compras', x))); },
   copiar() {
     const t = S.compras.filter(c => !c.ok).map(c => `- ${c.n}${c.cant ? ` (${c.cant})` : ''}`).join('\n');
-    navigator.clipboard.writeText(t).then(() => avisar('Lista copiada.'), () => avisar('El navegador no dejó copiar.'));
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => avisar('Lista copiada.'), () => avisar('El navegador no deja copiar desde acá.'));
   },
   borraritem(v) { const i = S.items.find(x => x.id === v); sacar('items', v); dlg.close(); avisar(`${i.nombre} ya no está en tu casa.`, () => poner('items', i)); },
-  borrarlog(v) { const l = S.log.find(x => x.id === v); sacar('log', v); mostrar('item', l.item); avisar('Registro borrado.', () => { poner('log', l); if (abierto?.[1] === l.item) mostrar('item', l.item); }); },
+  borrarlog(v) { const l = S.log.find(x => x.id === v); sacar('log', v); if (l.item) mostrar('item', l.item); avisar('Registro borrado.', () => { poner('log', l); if (l.item && abierto?.[1] === l.item) mostrar('item', l.item); }); },
 };
 
 const val = id => document.getElementById(id).value.trim();
@@ -328,7 +336,12 @@ const FORM = {
     try { guiaIA = await diagnosticar(d, fotos); ocupado = ''; pintar(); mostrar('guiaia'); } catch { ocupado = ''; pintar(); avisar('Claude no pudo responder. Probá de nuevo en un rato.'); }
   },
   compra() { const n = val('cn'); if (!n) return; texto.cn = ''; $('#cn').value = ''; comprar(n); },
-  hacer(v) { const f = val('hf'), c = parseFloat(val('hc')), n = val('hn'); dlg.close(); completar(v, f, c, n); },
+  hacer(v) { const f = val('hf'), c = parseFloat(val('hc')), n = val('hn'), p = parseFloat(val('hp')); dlg.close(); completar(v, f, c, n, p); },
+  reparada(titulo) {
+    const l = { id: nuevoId(), item: '', nombre: 'Reparación', tarea: '', titulo, fecha: val('hf'), costo: parseFloat(val('hc')) || 0, presu: parseFloat(val('hp')) || 0, nota: val('hn') };
+    dlg.close(); poner('log', l);
+    avisar(ahorro(l) > 0 ? `Listo. Ahorraste ${plata(ahorro(l))}.` : 'Reparación registrada.', () => sacar('log', l.id));
+  },
   ajustar(v) { const t = buscarTarea(v), antes = t.item; planear(t, { cada: val('an') + val('au'), prox: val('ap'), on: $('#ao').checked }); mostrar('ficha', v); avisar('Cambios guardados.', () => poner('items', antes)); },
   propia(v) {
     const i = S.items.find(x => x.id === v), id = 'p' + nuevoId(), cada = val('pn') + val('pu');

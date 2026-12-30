@@ -306,6 +306,7 @@ function guia(t, para) {
     ${t.tabla ? '' : `<p class="conviene">${CONVIENE[t.dif]}</p>`}
     ${t.ia ? '<p class="nota">Esta guía la generó Claude a partir de lo que contaste. Puede equivocarse: ante la duda, consultá a un técnico.</p>' : ''}
     ${t.porque ? `<p>${esc(t.porque)}</p>` : ''}${t.ojo ? `<p class="ojo">${ico('triangle-alert')}<span>${esc(t.ojo)}</span></p>` : ''}
+    ${t.llama ? `<h3>Cuándo parar y llamar a alguien</h3><p>${esc(t.llama)}</p>` : ''}
     ${t.tabla ? `<dl class="tabla">${t.tabla.map(([n, x, c]) => `<div><dt>${c ? `<i style="background:${c}"></i>` : ''}${esc(n)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>` : ''}
     ${t.pasos.length ? `<h3>${t.dif === 4 ? 'Qué pedir y qué mirar' : 'Cómo se hace'}</h3><ol>${t.pasos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}
     ${t.mat.length ? `<h3>Materiales</h3><ul class="mats">${t.mat.map(m => comp(...m)).join('')}</ul>` : ''}

@@ -42,7 +42,7 @@ Usa Firebase (Authentication y Firestore, plan gratuito Spark):
 2. Authentication → Sign-in method: activar **Correo electrónico/contraseña**.
 3. Firestore Database: crear la base en modo producción y pegar `firestore.rules` en la pestaña Reglas.
 4. Configuración del proyecto → agregar una app web, y copiar `apiKey` y `projectId` a `js/config.js`. Son públicos por diseño; lo que protege los datos son las reglas.
-5. En GitHub: Settings → Pages → Deploy from a branch → `main`. Lo que llega a `main` lo ven los usuarios: se trabaja en otra rama y se pasa probado.
+5. En GitHub: Settings → Pages → Deploy from a branch → la rama de trabajo. Cada cambio que se sube lo ven los usuarios: probar antes.
 
 Los cambios quedan anotados en el dispositivo hasta que Firebase los confirma, así no se pierden sin señal.
 

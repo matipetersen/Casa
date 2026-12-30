@@ -297,3 +297,16 @@ dialog .aviso { margin-bottom: 20px; }
 .deplan [hidden] { display: none; }
 summary small { color: var(--gris); font-weight: 400; }
 .azul .link { color: inherit; }
+
+/* Guías por tema */
+#temas { margin-top: 8px; }
+.tema { margin: 0; border-bottom: 1px solid var(--linea); }
+.tema summary { display: flex; align-items: center; gap: 14px; min-height: 60px; color: inherit; font-size: 18px; list-style: none; }
+.tema summary::-webkit-details-marker { display: none; }
+.tema summary .i { width: 26px; height: 26px; color: var(--azul); }
+.tema summary span { flex: 1; }
+.tema .fallas { margin: 4px 0 20px; }
+.ya { font-size: 18px; }
+.ya + .ojo { margin-top: 20px; }
+.urg { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0 12px; }
+.urg .link { min-height: 40px; }

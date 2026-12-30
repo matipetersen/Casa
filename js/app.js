@@ -1,4 +1,4 @@
-import { TIPOS, TIPO, USOS, PLANTILLA, propios, posibles, DIFICULTAD, REPARACIONES, LISTAS, COMUNES, revisor, OFICIOS, oficio } from './catalogo.js';
+import { TIPOS, TIPO, USOS, PLANTILLA, propios, posibles, DIFICULTAD, REPARACIONES, LISTAS, COMUNES, revisor, OFICIOS, oficio, TEMAS } from './catalogo.js';
 import { ico } from './iconos.js';
 import * as P from './plan.js';
 import { S, abrir, poner, sacar, nuevoId, soloAca, respaldo, restaurar, usuario, cerrarSesion, borrarCuenta, sinGuardar } from './store.js';
@@ -94,8 +94,8 @@ const VISTAS = {
         bloque('Lo que viene', ts.filter(t => t.prox > fin).slice(0, 8));
     return `<div class="azul"><div class="ancho"><h1>${sem.length ? plural(sem.length, 'tarea para esta semana', 'tareas para esta semana') : 'Esta semana no hay nada pendiente'}</h1>
       <p>${tarde ? `${plural(tarde, 'está atrasada.', 'están atrasadas.')} <button class="link" data-a="modificar">Reacomodar</button>` : ts[0] ? (sem.length ? 'Vas al día.' : `Lo próximo es el ${corta(ts[0].prox)}.`) : 'No hay mantenimientos activos.'}</p></div>${cinta(ts)}</div>
-      <div class="band dos"><div>${avisoNuevo()}${cuerpo}${S.items.length < 9 && !semana ? '<p class="aviso"><span>¿Falta algo? Jardín, auto, pileta y 50 cosas más tienen su guía.</span><a class="btn sec" href="#agregar">Agregar</a></p>' : ''}</div><aside>
-        <section><h2>En una emergencia</h2><dl>${CORTES.map(([k, n]) => `<dt>${n}</dt><dd>${c[k] ? esc(c[k]) : '<button class="link" data-a="casa">Anotar dónde está</button>'}</dd>`).join('')}
+      <div class="band dos"><div>${avisoNuevo()}${cuerpo}${S.items.length < 9 && !semana ? '<p class="aviso"><span>¿Falta algo? Mascotas, jardín, auto y 60 cosas más tienen su guía.</span><a class="btn sec" href="#agregar">Agregar</a></p>' : ''}</div><aside>
+        <section><h2>En una emergencia</h2><p class="urg">${TEMAS[0].g.map(id => `<button class="link" data-a="reparacion" data-v="${id}">${REPARACIONES.find(r => r.id === id).titulo}</button>`).join('')}</p><dl>${CORTES.map(([k, n]) => `<dt>${n}</dt><dd>${c[k] ? esc(c[k]) : '<button class="link" data-a="casa">Anotar dónde está</button>'}</dd>`).join('')}
         ${GREMIOS.filter(([k]) => c[k]).map(([k, n]) => `<dt>${n}</dt><dd>${esc(c[k])}</dd>`).join('')}</dl></section>
         <section><h2>Este año</h2><dl><dt>Hechas</dt><dd>${plural(anio.length, 'tarea', 'tareas')}</dd><dt>Gastado</dt><dd>${plata(gasto)}</dd><dt>Ahorrado por hacerlo vos</dt><dd>${anio.some(l => l.presu) ? plata(anio.reduce((s, l) => s + ahorro(l), 0)) : 'Anotá cuánto te cobraban al registrar una tarea'}</dd></dl></section>
       </aside></div>`;
@@ -200,9 +200,9 @@ const VISTAS = {
         ${ia.ok ? `<div>${ia.fotos ? `<label class="btn sec" for="ffotos">${ico('camera')}<span id="ffotos-t">Sumar foto</span></label><input class="oculto" id="ffotos" type="file" accept="image/*" multiple>` : ''}
         <button class="btn" ${ocupado ? 'disabled' : ''}>${ico('sparkles')}${ocupado === 'falla' ? 'Pensando…' : 'Preguntarle a Claude'}</button></div>` : ''}</form>
       ${guiaIA ? `<button class="guia-ia" data-a="guiaia"><b>${esc(guiaIA.titulo)}</b><span>Abrir la guía que armó Claude</span></button>` : ''}
-      <h2 id="rt">${texto.falla ? (r.length ? 'Esto puede ser' : 'No está entre las guías') : 'Arreglar'}</h2>
-      <ul class="fallas" id="fallas">${fallas(texto.falla ? r : r.filter(x => !x.id.startsWith('i-')))}</ul>
-      <div id="instalar"${texto.falla ? ' hidden' : ''}><h2>Instalar y mejorar</h2><ul class="fallas">${fallas(REPARACIONES.filter(x => x.id.startsWith('i-')))}</ul></div>
+      <h2 id="rt">${texto.falla ? (r.length ? 'Esto puede ser' : 'No está entre las guías') : 'O elegí un tema'}</h2>
+      <ul class="fallas" id="fallas">${texto.falla ? fallas(r) : ''}</ul>
+      <div id="temas"${texto.falla ? ' hidden' : ''}>${TEMAS.map((x, k) => `<details class="tema" data-k="${k}"${tema === k ? ' open' : ''}><summary>${ico(x.i)}<span>${x.n}</span><small>${x.g.length}</small></summary><ul class="fallas">${fallas(x.g.map(id => REPARACIONES.find(y => y.id === id)))}</ul></details>`).join('')}</div>
       ${hechas.length ? `<h2 id="rh">Reparaciones hechas</h2><ul class="mats">${hechas.map(historia).join('')}</ul>` : ''}</div>`;
   },
 
@@ -252,7 +252,8 @@ const urgente = a => !!REPARACIONES.find(r => r.id === a.guia)?.urge;
 const telefono = s => { const n = /\+?\d[\d\s().-]{5,}\d/.exec(s || ''); return n ? n[0].replace(/[^\d+]/g, '') : ''; };
 // Lo profesional que ya está en el plan para ese oficio y todavía no se anotó.
 const visita = o => tareas().filter(t => t.dif === 4 && P.dias(P.hoy(), t.prox) <= 90 && oficio(`${t.item.tipo}.${t.id}`) === o && !S.arreglos.some(a => a.tarea === `${t.item.id}|${t.id}`));
-const fallas = r => r.map(x => `<li><button data-a="reparacion" data-v="${x.id}">${ico(x.i)}<span><b>${x.titulo}</b>${nivel(x.dif)}</span></button></li>`).join('');
+let tema = -1; // el que está abierto, para volver a él
+const fallas = r => r.map(x => `<li><button data-a="reparacion" data-v="${x.id}">${ico(x.i)}<span><b>${x.titulo}</b>${esUrgencia(x.id) ? '' : nivel(x.dif)}</span></button></li>`).join('');
 
 const sinRevisar = clave => { const q = revisor(clave); return q.length ? `<p class="aviso"><span>Guía general, todavía sin revisar por ${q.map(x => `un ${x}`).join(' ni ')} matriculado. Ante la duda, no sigas.</span></p>` : ''; };
 const opAmb = id => (amb(id) ? '' : '<option value="" selected>Elegir</option>') + ambientes().map(a => `<option value="${esc(a.id)}"${a.id === id ? ' selected' : ''}>${esc(a.n)}</option>`).join('');
@@ -364,9 +365,15 @@ function revisarOferta() {
     ${a.preguntas.length ? `<h3>Antes de aceptar, preguntá</h3><ul class="puntos">${a.preguntas.map(x => `<li>${x}</li>`).join('')}</ul><div class="acciones"><a class="btn sec" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${ico('message-circle')}Mandar por WhatsApp</a><button type="button" class="btn sec" data-a="copiarpreguntas">${ico('copy')}Copiar</button></div>` : ''}`;
 }
 
+const enLista = n => S.compras.some(c => !c.ok && mismo(c.n, n));
+const material = (n, cant, para) => `<li><span>${esc(n)}${cant ? `<small>${esc(cant)}</small>` : ''}</span><button class="link" data-a="sumar" data-n="${esc(n)}" data-c="${esc(cant)}" data-p="${esc(para)}"${enLista(n) ? ' disabled>En la lista' : '>Agregar a compras'}</button></li>`;
+// Urgencias: los pasos primero, sin cuentas ni dificultad en el medio.
+const esUrgencia = id => TEMAS[0].g.includes(id);
+const urgencia = r => `<ol class="ya">${r.pasos.map(p => `<li>${esc(p)}</li>`).join('')}</ol><p class="ojo">${ico('triangle-alert')}<span>${esc(r.ojo)}</span></p>
+    <h3>Cuándo llamar a alguien</h3><p>${esc(r.llama)}</p>${r.mat.length ? `<h3>Para tener en casa</h3><ul class="mats">${r.mat.map(([n, c]) => material(n, c, 'Urgencias')).join('')}</ul>` : ''}
+    ${revisor(r.id).length ? `<p class="nota">Guía general, todavía sin revisar por un ${revisor(r.id)[0]} matriculado.</p>` : ''}`;
 function guia(t, para, clave = '', tarea = '') {
-  const enLista = n => S.compras.some(c => !c.ok && mismo(c.n, n));
-  const comp = (n, cant) => `<li><span>${esc(n)}${cant ? `<small>${esc(cant)}</small>` : ''}</span><button class="link" data-a="sumar" data-n="${esc(n)}" data-c="${esc(cant)}" data-p="${esc(para)}"${enLista(n) ? ' disabled>En la lista' : '>Agregar a compras'}</button></li>`;
+  const comp = (n, cant) => material(n, cant, para);
   return `<p class="datos">${nivel(t.dif)}${t.min ? `<span>${ico('clock')}${dura(t.min)}</span>` : ''}${t.cada ? `<span>${ico('calendar-days')}${P.textoCada(t.cada)}${t.km ? ` o ${t.km.toLocaleString('es-AR')} km` : ''}${t.temp ? ', solo en temporada' : ''}</span>` : ''}</p>
     ${t.tabla ? '' : `<p class="conviene">${CONVIENE[t.dif]}</p>`}
     ${decidir(t, clave, tarea)}
@@ -407,7 +414,7 @@ const FICHAS = {
         <label for="ap">Próxima vez<input id="ap" type="date" required value="${t.prox || P.hoy()}"></label></div>
         <label class="check" for="ao"><input id="ao" type="checkbox"${t.on ? ' checked' : ''}>Incluir en el plan</label><button class="btn sec">Guardar cambios</button></form></details>`;
   },
-  reparacion(v) { const r = REPARACIONES.find(x => x.id === v); return r ? cab(r.titulo) + sinRevisar(r.id) + guia(r, 'Reparación', r.id) + registrar('reparada', r.titulo) : ''; },
+  reparacion(v) { const r = REPARACIONES.find(x => x.id === v); return r && esUrgencia(v) ? cab(r.titulo) + urgencia(r) : r ? cab(r.titulo) + sinRevisar(r.id) + guia(r, 'Reparación', r.id) + registrar('reparada', r.titulo) : ''; },
   guiaia() { return guiaIA ? cab(guiaIA.titulo) + guia(guiaIA, 'Reparación') + registrar('reparada', guiaIA.titulo) : ''; },
   arreglo(v) {
     const a = S.arreglos.find(x => x.id === v); if (!a) return '';
@@ -522,6 +529,11 @@ function mostrar(tipo, v = '') {
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = mismoD ? y : 0;
 }
+main.addEventListener('toggle', e => {
+  if (!e.target.matches?.('.tema')) return;
+  const k = +e.target.dataset.k;
+  if (e.target.open) { tema = k; main.querySelectorAll('.tema[open]').forEach(x => { if (x !== e.target) x.open = false; }); } else if (tema === k) tema = -1;
+}, true);
 dlg.addEventListener('close', () => { abierto = null; document.body.append(toast); });
 dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-cierra]')) dlg.close(); });
 
@@ -738,8 +750,8 @@ document.addEventListener('input', e => {
   if (t.closest('.oferta')) revisarOferta();
   if (t.id === 'falla') {
     const r = P.buscarReparacion(t.value), busca = !!t.value.trim();
-    $('#fallas').innerHTML = fallas(busca ? r : r.filter(x => !x.id.startsWith('i-'))); $('#instalar').hidden = busca;
-    $('#rt').textContent = busca ? (r.length ? 'Esto puede ser' : 'No está entre las guías') : 'Arreglar';
+    $('#fallas').innerHTML = busca ? fallas(r) : ''; $('#temas').hidden = busca;
+    $('#rt').textContent = busca ? (r.length ? 'Esto puede ser' : 'No está entre las guías') : 'O elegí un tema';
   }
 });
 document.addEventListener('change', e => {

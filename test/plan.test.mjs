@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../js/plan.js';
-import { TIPOS, REPARACIONES, ZONAS, USOS, PLANTILLA, posibles, REVISAR, oficio } from '../js/catalogo.js';
+import { TIPOS, REPARACIONES, ZONAS, USOS, PLANTILLA, posibles, REVISAR, oficio, TEMAS } from '../js/catalogo.js';
 
 test('sumar meses respeta el fin de mes', () => {
   assert.equal(P.sumar('2027-01-31', '1m'), '2027-02-28');
@@ -87,7 +87,7 @@ test('ics válido: escapa, dobla a 75 bytes y no repite UID', () => {
 });
 test('Reparar encuentra lo nuevo', () => {
   const p = q => P.buscarReparacion(q).slice(0, 2).map(r => r.id);
-  for (const [q, id] of Object.entries({ 'inodoro tapado': 'r-destapar', 'cloaca tapada': 'r-cloaca', 'wifi mesh': 'i-mesh', 'zapatilla': 'i-zapatilla', 'pasacables': 'i-pasacables', 'burlete heladera': 'i-burlete', 'colores de cables': 'i-colores', 'hdmi': 'i-hdmi', 'ordenar cables': 'i-cables', 'humedad cimientos': 'r-cimientos', 'condensacion': 'r-condensacion', 'lampara wifi': 'i-luz', 'alacena torcida': 'r-alacena', 'puerta roza': 'r-puerta', 'agujero de clavo': 'r-agujero', 'borde de cemento roto': 'r-cemento', 'mesa que baila': 'r-mesa', 'rechina la cama': 'r-ruido', 'bisagra chilla': 'r-ruido', 'lavarropas no desagota': 'r-lavarropas' })) assert.ok(p(q).includes(id), q + ' → ' + p(q));
+  for (const [q, id] of Object.entries({ 'inodoro tapado': 'r-destapar', 'cloaca tapada': 'r-cloaca', 'wifi mesh': 'i-mesh', 'zapatilla': 'i-zapatilla', 'pasacables': 'i-pasacables', 'burlete heladera': 'i-burlete', 'colores de cables': 'i-colores', 'hdmi': 'i-hdmi', 'ordenar cables': 'i-cables', 'humedad cimientos': 'r-cimientos', 'condensacion': 'r-condensacion', 'lampara wifi': 'i-luz', 'alacena torcida': 'r-alacena', 'puerta roza': 'r-puerta', 'olor a gas': 'r-gas', 'pis de gato': 'r-pis', 'poca presion': 'r-presion', 'patio se inunda': 'r-patio', 'cucarachas': 'r-cucarachas', 'llave trabada': 'r-cerradura', 'pintar pared': 'i-pintar', 'cortina roller': 'i-cortina', 'caño roto': 'r-perdida', 'pulgas': 'r-pulgas', 'se cortó la luz': 'r-corte', 'microondas chispas': 'r-microondas', 'agujero de clavo': 'r-agujero', 'borde de cemento roto': 'r-cemento', 'mesa que baila': 'r-mesa', 'rechina la cama': 'r-ruido', 'bisagra chilla': 'r-ruido', 'lavarropas no desagota': 'r-lavarropas' })) assert.ok(p(q).includes(id), q + ' → ' + p(q));
 });
 test('toda guía que se hace en casa dice cuándo parar', () => {
   for (const r of REPARACIONES) if (r.dif < 4) assert.ok(r.llama, r.id);
@@ -96,7 +96,7 @@ test('toda guía que se hace en casa dice cuándo parar', () => {
 });
 test('cada elemento y guía tiene oficio', () => {
   const sin = [...TIPOS, ...REPARACIONES].map(x => x.id).filter(id => oficio(id) === 'otro');
-  assert.deepEqual(sin.sort(), ['instrumentos', 'matafuego', 'pecera', 'plagas']);
+  assert.deepEqual(sin.sort(), ['botiquin', 'colchon', 'gato', 'i-mascota', 'instrumentos', 'matafuego', 'pecera', 'perro', 'plagas', 'r-cucarachas', 'r-fuego', 'r-hormigas', 'r-mosquitos', 'r-pelos', 'r-pis', 'r-polillas', 'r-pulgas', 'r-rascado', 'r-roedores', 'r-vidrio']);
   assert.equal(oficio('lavarropas.mangueras'), 'plomero'); assert.equal(oficio('lavarropas.filtro'), 'tecnico');
 });
 test('revisar presupuesto', () => {
@@ -124,4 +124,9 @@ test('repartir de nuevo', () => {
   const poda = ver([x('poda', '2026-08-01', { temp: [6, 8] })]).poda; assert.ok(poda >= '2027-06-01' && poda < '2027-06-08', poda);
   // Repetirlo no cambia nada.
   const ya = ts.map(t => ({ ...t, prox: ver(ts)[t.id] || t.prox })); assert.deepEqual(P.repartir(ya, h, false), []); assert.deepEqual(P.repartir(ya, h, false, { todo: true }), []);
+});
+test('cada guía está en un tema y solo en uno', () => {
+  const g = TEMAS.flatMap(x => x.g); assert.equal(new Set(g).size, g.length);
+  assert.deepEqual([...g].sort(), REPARACIONES.map(r => r.id).sort());
+  for (const r of REPARACIONES) assert.ok(r.pasos.length >= 4 && r.min > 0 && r.porque, r.id);
 });

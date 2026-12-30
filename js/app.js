@@ -38,6 +38,8 @@ const ambPara = tipo => { const as = ambientes(), z = TIPO[tipo]?.z || 'Living';
 let listo = false, vista = 'hoy', ambSel = '', semana = '', sel = [], ocupado = '', guiaIA = null, abierto = null, texto = {}, limpiarToast;
 
 const tareas = () => S.items.flatMap(P.tareasDe).filter(t => t.on).sort((a, b) => (a.prox < b.prox ? -1 : 1));
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const ritmo = () => ({ dia: +(casa().dia ?? 6), max: +(casa().porSemana || 2) });
 const buscarTarea = v => { const [i, t] = v.split('|'), it = S.items.find(x => x.id === i); return it && P.tareasDe(it).find(x => x.id === t); };
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 const cuando = f => {
@@ -91,7 +93,7 @@ const VISTAS = {
       : bloque('Atrasado', ts.filter(t => t.prox < h)) + (pronto.length ? `<section><h2>Vence pronto</h2><ul class="mats">${pronto.map(filaVence).join('')}</ul></section>` : '') + bloque('Esta semana', sem.filter(t => t.prox >= h)) +
         bloque('Lo que viene', ts.filter(t => t.prox > fin).slice(0, 8));
     return `<div class="azul"><div class="ancho"><h1>${sem.length ? plural(sem.length, 'tarea para esta semana', 'tareas para esta semana') : 'Esta semana no hay nada pendiente'}</h1>
-      <p>${tarde ? plural(tarde, 'está atrasada.', 'están atrasadas.') : ts[0] ? (sem.length ? 'Vas al día.' : `Lo próximo es el ${corta(ts[0].prox)}.`) : 'No hay mantenimientos activos.'}</p></div>${cinta(ts)}</div>
+      <p>${tarde ? `${plural(tarde, 'está atrasada.', 'están atrasadas.')} <button class="link" data-a="modificar">Reacomodar</button>` : ts[0] ? (sem.length ? 'Vas al día.' : `Lo próximo es el ${corta(ts[0].prox)}.`) : 'No hay mantenimientos activos.'}</p></div>${cinta(ts)}</div>
       <div class="band dos"><div>${avisoNuevo()}${cuerpo}${S.items.length < 9 && !semana ? '<p class="aviso"><span>¿Falta algo? Jardín, auto, pileta y 50 cosas más tienen su guía.</span><a class="btn sec" href="#agregar">Agregar</a></p>' : ''}</div><aside>
         <section><h2>En una emergencia</h2><dl>${CORTES.map(([k, n]) => `<dt>${n}</dt><dd>${c[k] ? esc(c[k]) : '<button class="link" data-a="casa">Anotar dónde está</button>'}</dd>`).join('')}
         ${GREMIOS.filter(([k]) => c[k]).map(([k, n]) => `<dt>${n}</dt><dd>${esc(c[k])}</dd>`).join('')}</dl></section>
@@ -168,7 +170,7 @@ const VISTAS = {
       return `<section class="mes"><h2>${fmt(a, { month: 'long' })}${a.endsWith('-01-01') || !k ? ` <small>${a.slice(0, 4)}</small>` : ''}</h2><p>${x.length ? `${dura(Math.round(min / 30) * 30) || 'Menos de media hora'} tuyas` : 'Mes libre'}</p>
         <ul>${x.map(({ t, f }) => `<li><button data-a="ficha" data-v="${esc(t.item.id)}|${esc(t.id)}"><time>${f.length > 1 ? `${f.length} veces` : P.fecha(f[0]).getDate()}</time><span>${esc(t.titulo)}<small>${esc(t.item.nombre)}${t.dif === 4 ? ', contratar' : ''}</small></span></button></li>`).join('')}</ul></section>`;
     }).join('');
-    return `<div class="band">${pestanas('plan')}<h1>Los próximos 12 meses</h1>${ts.length ? `<p class="bajada">Pasalos a tu calendario y te avisa el teléfono, a las 9 de cada día con tareas.</p><p class="avisos"><button class="btn sec" data-a="calendario">${ico('calendar-days')}Pasar a mi calendario</button></p>` : ''}${ts.length ? `<div class="meses">${meses}</div>` : `<a class="btn" href="#agregar">${ico('plus')}Agregar elementos</a>`}</div>`;
+    return `<div class="band">${pestanas('plan')}<h1>Los próximos 12 meses</h1>${ts.length ? `<p class="bajada">Pasalos a tu calendario y te avisa el teléfono, a las 9 de cada día con tareas.</p><p class="avisos acciones"><button class="btn sec" data-a="modificar">${ico('calendar-cog')}Actualizar o modificar</button><button class="btn sec" data-a="calendario">${ico('calendar-days')}Pasar a mi calendario</button></p>` : ''}${ts.length ? `<div class="meses">${meses}</div>` : `<a class="btn" href="#agregar">${ico('plus')}Agregar elementos</a>`}</div>`;
   },
 
   vencimientos() {
@@ -287,7 +289,7 @@ const ocupados = () => { const o = {}; for (const t of tareas()) if (P.fecha(t.p
 function cargar(lista, msg) {
   const o = ocupados(), ids = lista.map(s => {
     const id = nuevoId(), plan = {};
-    for (const t of TIPO[s.tipo]?.t || []) plan[t.id] = { on: true, prox: P.primera(t, o, norte(), P.hoy()) };
+    for (const t of TIPO[s.tipo]?.t || []) plan[t.id] = { on: true, prox: P.primera(t, o, norte(), P.hoy(), ritmo()) };
     poner('items', { id, tipo: s.tipo, nombre: s.nombre.trim() || TIPO[s.tipo]?.n || 'Elemento', amb: s.amb, marca: s.marca || '', plan });
     return id;
   });
@@ -417,6 +419,22 @@ const FICHAS = {
         <div class="acciones"><button class="btn sec">Guardar</button><button type="button" class="btn sec rojo" data-a="borrararreglo" data-v="${esc(v)}">${ico('trash-2')}Ya no hace falta</button></div></form>
       ${registrar('arreglada', v)}`;
   },
+  modificar(v) {
+    const { dia, max } = ritmo(), n = novedades().reduce((s, x) => s + x.ts.length, 0), con = S.items.filter(i => P.tareasDe(i).length);
+    return cab('Actualizar o modificar el plan') + `
+      <h3>Reacomodar fechas</h3><div class="campos">
+        <label for="m-dia">Qué día te queda bien<select id="m-dia" data-ritmo="dia">${[1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}"${d === dia ? ' selected' : ''}>${DIAS[d][0].toUpperCase() + DIAS[d].slice(1)}</option>`).join('')}</select></label>
+        <label for="m-max">Tareas por semana<select id="m-max" data-ritmo="porSemana">${[1, 2, 3, 4, 5].map(d => `<option${d === max ? ' selected' : ''}>${d}</option>`).join('')}</select></label></div>
+      <div id="m-botones">${botonesPlan()}</div>
+      <p class="nota">Lo de seguridad atrasado va primero, aunque se pase del límite. Si ya pasaste el plan al calendario, volvé a pasarlo.</p>
+      ${n ? `<h3>Novedades</h3><p>Hay ${plural(n, 'mantenimiento nuevo', 'mantenimientos nuevos')} para lo que tenés cargado.</p><div class="acciones"><button class="btn sec" data-a="ponerse">Sumar al plan</button></div>` : ''}
+      <h3>Tarea por tarea</h3><p class="nota">Destildá lo que no querés. Los cambios se guardan solos.</p>
+      ${con.map(i => { const ts = P.tareasDe(i); return `<details${i.id === v ? ' open' : ''}><summary>${esc(i.nombre)} <small>${ts.filter(t => t.on).length} de ${ts.length}</small></summary>${ts.map(t => {
+        const k = `${i.id}|${t.id}`, p = P.partes(t.cada) || { n: 6, u: 'm' }, q = esc(t.titulo);
+        return `<fieldset class="deplan" data-plan="${esc(k)}"><legend class="oculto">${q}</legend><label class="check"><input type="checkbox" data-c="on"${t.on ? ' checked' : ''}>${q}</label>
+          <div class="campos"${t.on ? '' : ' hidden'}><label>Cada<input type="number" min="1" max="600" required data-c="n" value="${p.n}"></label><label>Unidad<select data-c="u">${opU(p.u)}</select></label><label>Próxima vez<input type="date" required data-c="prox" value="${t.prox}"></label></div></fieldset>`; }).join('')}</details>`; }).join('')}
+      <div class="acciones"><a class="btn sec" href="#agregar" data-cierra>${ico('plus')}Agregar elementos</a></div>`;
+  },
   oferta(v) {
     const [id, trab, of] = v.split('|'), o = S.presus.find(x => x.id === id) || { trabajo: trab || '', oficio: of || 'otro', modo: 's', ok: [] };
     const num = (k, t, ph) => `<label for="p-${k}">${t}<input id="p-${k}" type="number" min="0" step="any" inputmode="decimal" placeholder="${ph}" value="${o[k] || ''}"></label>`;
@@ -467,6 +485,34 @@ const FICHAS = {
   },
 };
 
+const cambios = todo => P.repartir(tareas(), P.hoy(), norte(), { ...ritmo(), todo });
+function botonesPlan() {
+  const a = cambios(false).length, b = cambios(true).length;
+  return `<div class="acciones"><button class="btn" data-a="reacomodar" data-v=""${a ? '' : ' disabled'}>${a ? `Reacomodar ${plural(a, 'atrasada', 'atrasadas')}` : 'No hay nada atrasado'}</button><button class="btn sec" data-a="reacomodar" data-v="todo"${b ? '' : ' disabled'}>${b ? `Repartir de nuevo los próximos 3 meses (${b === 1 ? 'cambia 1' : `cambian ${b}`})` : 'Los próximos 3 meses ya están repartidos'}</button></div>`;
+}
+// Un solo guardado por elemento, aunque cambien varias tareas suyas.
+function aplicar(lista) {
+  const antes = new Map();
+  for (const { t, prox } of lista) {
+    const id = t.item.id, x = S.items.find(i => i.id === id); if (!antes.has(id)) antes.set(id, x);
+    poner('items', { ...x, plan: { ...x.plan, [t.id]: { ...x.plan?.[t.id], prox, ...conKm(x, t, prox) } } });
+  }
+  return () => antes.forEach(x => poner('items', x));
+}
+// Cambio hecho en la lista del editor del plan.
+function editarPlan(e) {
+  const f = e.closest('[data-plan]'), c = k => f.querySelector(`[data-c=${k}]`), t = buscarTarea(f.dataset.plan), antes = t.item, on = c('on').checked;
+  if (!e.checkValidity()) return e.reportValidity();
+  let prox = c('prox').value;
+  if (e.dataset.c === 'on' && on && (!prox || prox < P.hoy())) c('prox').value = prox = P.primera(t, ocupados(), norte(), P.hoy(), ritmo());
+  const cada = c('n').value + c('u').value;
+  planear(t, { on, ...(prox && { prox }), ...((cada !== t.cada) && { cada }) });
+  f.querySelector('.campos').hidden = !on;
+  const ts = P.tareasDe(S.items.find(i => i.id === antes.id)); f.closest('details').querySelector('small').textContent = `${ts.filter(x => x.on).length} de ${ts.length}`;
+  $('#m-botones').innerHTML = botonesPlan();
+  avisar('Guardado.', () => { poner('items', antes); if (abierto?.[0] === 'modificar') mostrar('modificar', antes.id); });
+}
+
 function mostrar(tipo, v = '') {
   const h = FICHAS[tipo](v);
   if (!h) return dlg.close();
@@ -477,7 +523,7 @@ function mostrar(tipo, v = '') {
   dlg.scrollTop = mismoD ? y : 0;
 }
 dlg.addEventListener('close', () => { abierto = null; document.body.append(toast); });
-dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-cierra]')) dlg.close(); });
 
 function completar(v, f, costo, nota, presu, km) {
   const t = buscarTarea(v); if (!t) return;
@@ -499,6 +545,11 @@ const ACCION = {
   cerrar: () => dlg.close(),
   hecho: v => completar(v, P.hoy()),
   semana: v => { semana = semana === v ? '' : v; pintar(); },
+  modificar: () => mostrar('modificar'),
+  reacomodar(v) {
+    const l = cambios(!!v), volver = aplicar(l), ult = l.reduce((m, x) => (x.prox > m ? x.prox : m), '');
+    dlg.close(); avisar(`${l.length === 1 ? 'Cambió 1 tarea' : `Cambiaron ${l.length} tareas`}. La última quedó para el ${corta(ult)}.`, volver);
+  },
   posponer(v) {
     const t = buscarTarea(v), antes = t.item, base = t.prox < P.hoy() ? P.hoy() : t.prox, prox = P.masDias(base, 7);
     planear(t, { prox }); dlg.close(); avisar(`Pasó al ${corta(prox)}.`, () => poner('items', antes));
@@ -547,7 +598,8 @@ const ACCION = {
   listoamb() { if (!casa().ambientes) poner('casa', { ...casa(), tipo: casa().tipo || 'casa', ambientes: ambientes() }); ir(S.items.length ? 'casa' : 'agregar'); },
   ponerse() {
     const o = ocupados(), n = novedades();
-    for (const { i, tipo, ts } of n) poner('items', { ...i, tipo, plan: { ...i.plan, ...Object.fromEntries(ts.map(t => [t.id, { on: true, prox: P.primera(t, o, norte(), P.hoy()) }])) } });
+    for (const { i, tipo, ts } of n) poner('items', { ...i, tipo, plan: { ...i.plan, ...Object.fromEntries(ts.map(t => [t.id, { on: true, prox: P.primera(t, o, norte(), P.hoy(), ritmo()) }])) } });
+    if (abierto) dlg.close();
     avisar('Sumados al plan.', () => n.forEach(x => poner('items', x.i)));
   },
   ignorar() {
@@ -561,7 +613,7 @@ const ACCION = {
     sel.splice(+i + 1, 0, { ...s, nombre: `${base} ${n}` }); pintar();
   },
   quitar(i) { sel.splice(i, 1); pintar(); },
-  armar() { cargar(sel, 'Plan armado, repartido en fines de semana.'); sel = []; texto.desc = ''; semana = ''; ir('hoy'); },
+  armar() { cargar(sel, `Plan armado, repartido los ${DIAS[ritmo().dia].replace(/o$/, 'os')}.`); sel = []; texto.desc = ''; semana = ''; ir('hoy'); },
   sumar(_, b) { comprar(b.dataset.n, b.dataset.c, b.dataset.p); b.disabled = true; b.textContent = 'En la lista'; },
   sugerir: () => sugeridas().forEach(s => comprar(s.n, s.cant, s.para)),
   comprado(v) { const c = S.compras.find(x => x.id === v); poner('compras', { ...c, ok: !c.ok }); },
@@ -693,6 +745,8 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const { lista, p } = e.target.dataset;
   if (lista) { const ok = (S.listas.find(x => x.id === lista)?.ok || []).filter(x => x !== p); poner('listas', { id: lista, ok: e.target.checked ? [...ok, p] : ok }); }
+  if (e.target.dataset.ritmo) { poner('casa', { ...casa(), [e.target.dataset.ritmo]: +e.target.value }); $('#m-botones').innerHTML = botonesPlan(); }
+  if (e.target.dataset.c && e.target.closest('[data-plan]')) editarPlan(e.target);
   if ('correo' in e.target.dataset) {
     const on = e.target.checked; poner('casa', { ...casa(), avisos: on });
     if (!on) avisar('No te mandamos más el resumen.');

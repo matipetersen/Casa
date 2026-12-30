@@ -8,6 +8,7 @@ App web para llevar el mantenimiento de una casa: qué hay, qué hay que hacerle
 - **Vencimientos y listas**: VTV, seguros y garantías avisan 30 días antes; listas para viaje, invierno, verano, mudanza y alquiler.
 - **Ficha**: pasos, dificultad, tiempo, materiales, herramientas, advertencias, registro de costo y enlace a Google Calendar.
 - **Reparar**: guías para fallas comunes y para instalar cosas, buscables por síntoma.
+- **Actualizar o modificar el plan**: reacomoda lo atrasado según el día y la cantidad por semana que se elija, y edita todas las tareas desde un lugar.
 - **Pendientes y presupuestos**: arreglos agrupados por oficio para pagar una sola visita, y un calculador para revisar y comparar lo que pasa cada contratista.
 - **Avisos**: los próximos 12 meses como archivo de calendario, y un correo semanal opcional.
 - **Compras**: lista con búsquedas en Mercado Libre (o Amazon en España) y Google Shopping.

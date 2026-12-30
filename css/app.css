@@ -289,3 +289,11 @@ dialog .aviso { margin-bottom: 20px; }
 .ley { margin-top: 36px; }
 .bajada + .btn { margin-top: 16px; }
 .nota a { color: var(--azul); }
+
+/* Editor del plan */
+.deplan { margin: 0; padding: 8px 0 0; border: 0; border-bottom: 1px solid var(--linea); }
+.deplan .check { margin: 0; font-weight: 600; }
+.deplan .campos { grid-template-columns: 1fr 1.2fr 1.6fr; }
+.deplan [hidden] { display: none; }
+summary small { color: var(--gris); font-weight: 400; }
+.azul .link { color: inherit; }

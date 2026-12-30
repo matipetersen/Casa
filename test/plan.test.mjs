@@ -114,3 +114,14 @@ test('cuenta y pedido', () => {
   assert.equal(P.conviene(100, 200, 60).hora, 0); assert.equal(P.conviene(0, 1, 1), null); assert.equal(P.conviene(5, NaN, 1), null);
   assert.match(P.pedido([{ n: 'A' }, { n: 'B', nota: 'x' }]), /una sola visita:\n\n1\. A\n2\. B \(x\)/);
 });
+test('repartir de nuevo', () => {
+  const h = '2027-03-10', x = (id, prox, o = {}) => ({ id, prox, cada: '6m', urge: false, temp: null, ...o }), ver = (ts, o) => Object.fromEntries(P.repartir(ts, h, false, o).map(r => [r.t.id, r.prox]));
+  const ts = [x('a', '2027-01-02'), x('b', '2027-02-06'), x('c', '2027-02-13'), x('gas', '2027-02-20', { urge: true }), x('riego', '2027-03-01', { cada: '7d' }), x('fijo', '2027-03-20'), x('lejos', '2027-09-04')];
+  // Seguridad en dos días; el resto respeta lo que ya estaba y dos por semana.
+  assert.deepEqual(ver(ts), { gas: '2027-03-12', riego: '2027-03-13', a: '2027-03-13', b: '2027-03-20', c: '2027-03-27' });
+  assert.deepEqual(ver(ts, { dia: 0, max: 9 }), { gas: '2027-03-12', riego: '2027-03-14', a: '2027-03-14', b: '2027-03-14', c: '2027-03-14' });
+  const todo = ver(ts, { dia: 0, max: 1, todo: true }); assert.equal(todo.lejos, undefined); assert.ok(todo.fijo >= '2027-03-15'); assert.equal(new Set([todo.a, todo.b, todo.c, todo.fijo]).size, 4);
+  const poda = ver([x('poda', '2026-08-01', { temp: [6, 8] })]).poda; assert.ok(poda >= '2027-06-01' && poda < '2027-06-08', poda);
+  // Repetirlo no cambia nada.
+  const ya = ts.map(t => ({ ...t, prox: ver(ts)[t.id] || t.prox })); assert.deepEqual(P.repartir(ya, h, false), []); assert.deepEqual(P.repartir(ya, h, false, { todo: true }), []);
+});

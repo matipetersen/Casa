@@ -737,24 +737,42 @@ function textoCada(cada) {
   return p.n === 1 ? 'Todos los meses' : `Cada ${p.n} meses`;
 }
 
-const sabado = s => masDias(s, (6 - fecha(s).getDay() + 7) % 7);
+// Primer día elegido (6 = sábado) desde una fecha, inclusive.
+const proximo = (s, dia = 6) => masDias(s, (dia - fecha(s).getDay() + 7) % 7);
 
-// Primer sábado del próximo mes ideal, a partir de una fecha.
-function temporada(mes, norte, desde) {
+// Primer día elegido del próximo mes ideal, a partir de una fecha.
+function temporada(mes, norte, desde, dia = 6) {
   const m = norte ? (mes + 5) % 12 : mes - 1, d = fecha(desde);
-  if (d.getMonth() === m) return sabado(desde);
-  return sabado(iso(new Date(d.getFullYear() + (m < d.getMonth() ? 1 : 0), m, 1)));
+  if (d.getMonth() === m) return proximo(desde, dia);
+  return proximo(iso(new Date(d.getFullYear() + (m < d.getMonth() ? 1 : 0), m, 1)), dia);
 }
 
-// Reparte lo nuevo en fines de semana, dos por sábado. Seguridad va esta semana; lo estacional, a su mes.
-function primera(t, ocupados, norte, desde) {
-  if (t.mes) return temporada(t.mes, norte, desde);
+// Reparte lo nuevo en el día elegido, hasta `max` por semana. Seguridad va esta semana; lo estacional, a su mes.
+function primera(t, ocupados, norte, desde, { dia = 6, max = 2 } = {}) {
+  if (t.mes) return temporada(t.mes, norte, desde, dia);
   if (!enTemporada(t, desde, norte)) return alTemporada(t, desde, norte);
   if (t.urge && t.dif < 4) return masDias(desde, 2);
-  let s = sabado(desde);
-  while ((ocupados[s] || 0) >= 2) s = masDias(s, 7);
+  let s = proximo(desde, dia);
+  while ((ocupados[s] || 0) >= max) s = masDias(s, 7);
   ocupados[s] = (ocupados[s] || 0) + 1;
   return s;
+}
+
+// Reacomoda lo atrasado y, con `todo`, también los próximos 90 días. Nada se adelanta a una semana anterior.
+// Lo de seguridad va primero, y si no está atrasado no se toca. Lo de cada dos semanas o menos no ocupa lugar. Devuelve solo lo que cambia.
+function repartir(ts, h, norte, { dia = 6, max = 2, todo = false } = {}) {
+  const seguido = t => { const p = partes(t.cada); return p?.u === 'd' && p.n <= 14; };
+  const mueve = t => t.prox < h || (todo && !t.urge && !seguido(t) && dias(h, t.prox) <= 90), usado = {}, r = [];
+  for (const t of ts) if (!mueve(t) && !seguido(t)) usado[lunes(t.prox)] = (usado[lunes(t.prox)] || 0) + 1;
+  for (const t of ts.filter(mueve).sort((a, b) => b.urge - a.urge || (a.prox < b.prox ? -1 : a.prox > b.prox ? 1 : 0))) {
+    const sem = lunes(t.prox); let s = proximo(sem > h ? sem : h, dia);
+    if (!enTemporada(t, s, norte)) s = proximo(alTemporada(t, s, norte), dia);
+    else if (t.urge && t.prox < h) s = masDias(h, 2) < s ? masDias(h, 2) : s;
+    else if (!seguido(t)) while ((usado[lunes(s)] || 0) >= max && enTemporada(t, masDias(s, 7), norte)) s = masDias(s, 7);
+    if (!seguido(t)) usado[lunes(s)] = (usado[lunes(s)] || 0) + 1;
+    if (s !== t.prox) r.push({ t, prox: s });
+  }
+  return r;
 }
 
 // ¿Cae dentro de la temporada de la tarea? temp está en meses del hemisferio sur.

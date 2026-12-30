@@ -7,7 +7,8 @@ App web para llevar el mantenimiento de una casa: qué hay, qué hay que hacerle
 - **Hoy / Plan**: próximas 12 semanas y 12 meses. Reparte tareas nuevas en sábados y ubica lo estacional según el hemisferio.
 - **Vencimientos y listas**: VTV, seguros y garantías avisan 30 días antes; listas para viaje, invierno, verano, mudanza y alquiler.
 - **Ficha**: pasos, dificultad, tiempo, materiales, herramientas, advertencias, registro de costo y enlace a Google Calendar.
-- **Reparar**: guías para fallas comunes, buscables por síntoma.
+- **Reparar**: guías para fallas comunes y para instalar cosas, buscables por síntoma.
+- **Avisos**: los próximos 12 meses como archivo de calendario, y un correo semanal opcional.
 - **Compras**: lista con búsquedas en Mercado Libre (o Amazon en España) y Google Shopping.
 
 Para quien quiere ahorrar: cada ficha dice si conviene hacerlo o contratar, y al registrar una tarea se anota cuánto se gastó y cuánto cobraban.
@@ -41,9 +42,27 @@ Usa Firebase (Authentication y Firestore, plan gratuito Spark):
 2. Authentication → Sign-in method: activar **Correo electrónico/contraseña**.
 3. Firestore Database: crear la base en modo producción y pegar `firestore.rules` en la pestaña Reglas.
 4. Configuración del proyecto → agregar una app web, y copiar `apiKey` y `projectId` a `js/config.js`. Son públicos por diseño; lo que protege los datos son las reglas.
-5. En GitHub: Settings → Pages → Deploy from a branch.
+5. En GitHub: Settings → Pages → Deploy from a branch → `main`. Lo que llega a `main` lo ven los usuarios: se trabaja en otra rama y se pasa probado.
+
+Los cambios quedan anotados en el dispositivo hasta que Firebase los confirma, así no se pierden sin señal.
 
 Con `js/config.js` completo, `npm start` también usa las cuentas en vez de `datos/casa.json`. Para llevar datos de una versión a otra: engranaje → Copiar mis datos, y en la otra, Traer una copia.
+
+### Correo semanal
+
+Lo manda Google Apps Script, gratis, desde el Gmail de quien lo instala (cuota: 100 destinatarios por día en una cuenta común). Sale los lunes a la mañana, solo a quien lo activó y confirmó su dirección.
+
+1. Con la cuenta dueña del proyecto de Firebase, entrar a https://script.google.com y crear un proyecto.
+2. Pegar `avisos/Codigo.gs` en `Código.gs`.
+3. Configuración del proyecto → mostrar `appsscript.json`, y reemplazarlo por `avisos/appsscript.json`.
+4. Ejecutar `instalar` una vez y aceptar los permisos.
+5. Poner `CORREO = true` en `js/config.js`: recién ahí aparece la opción en la app.
+
+Al cambiar el catálogo, correr `npm run armar` y volver a pegar `Codigo.gs`.
+
+### Revisión profesional
+
+`revision/index.html` junta las guías de gas y electricidad en una hoja para imprimir. Al aprobarse una, se saca su clave de `REVISAR` en `js/catalogo.js` y desaparece el aviso de la ficha.
 
 ## Archivos
 

@@ -14,7 +14,7 @@ const RED = process.argv.includes('--red');
 const PUERTO = +(process.env.PORT || 8080);
 const ARCHIVO = process.env.CASA_DATOS || path.join(RAIZ, 'datos', 'casa.json');
 const COLS = ['items', 'log', 'compras', 'casa', 'vence', 'listas'];
-const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 
 // Si el archivo está dañado, esto corta el arranque: mejor eso que pisarlo.
 const datos = Object.fromEntries(COLS.map(c => [c, new Map()]));
@@ -76,7 +76,7 @@ const HOSTS = new Set(['localhost', '127.0.0.1', ...(RED ? ips : [])].map(h => `
 
 const servidor = http.createServer(async (req, res) => {
   const enviar = (codigo, v, tipo = 'application/json') => {
-    res.writeHead(codigo, { 'content-type': `${tipo}; charset=utf-8`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+    res.writeHead(codigo, { 'content-type': tipo === 'image/png' ? tipo : `${tipo}; charset=utf-8`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
     res.end(tipo === 'application/json' ? JSON.stringify(v) : v);
   };
   try {
@@ -100,7 +100,7 @@ const servidor = http.createServer(async (req, res) => {
 
     // Solo la app: nunca .env ni datos/.
     const archivo = ruta === '/' ? '/index.html' : ruta;
-    if (req.method === 'GET' && /^\/(index\.html|(css|js)\/[\w-]+\.(css|js))$/.test(archivo) && existsSync(path.join(RAIZ, archivo)))
+    if (req.method === 'GET' && /^\/((index|privacidad)\.html|manifest\.webmanifest|(css|js|icons)\/[\w-]+\.(css|js|png|svg))$/.test(archivo) && existsSync(path.join(RAIZ, archivo)))
       return enviar(200, await readFile(path.join(RAIZ, archivo)), MIME[path.extname(archivo)]);
     enviar(404, { error: 'No existe' });
   } catch (e) {

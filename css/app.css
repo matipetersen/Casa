@@ -116,7 +116,7 @@ dd { font-weight: 600; overflow-wrap: anywhere; }
 /* Ambientes */
 .tipos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 24px 0 36px; }
 .tipos button { display: flex; align-items: center; gap: 16px; padding: 20px; border: 2px solid #8b90a0; border-radius: 6px; }
-.tipos button:hover { background: var(--azul2); }
+.tipos button:not([aria-pressed=true]):hover { background: var(--azul2); }
 .tipos [aria-pressed=true] { background: var(--am); border-color: var(--ink); }
 .tipos .i { width: 40px; height: 40px; }
 .tipos b { display: block; font-size: 20px; }
@@ -242,3 +242,31 @@ main:has(.pie) ~ #toast { bottom: 96px; }
 .acceso p.nota, .error { margin: 0; }
 .error { color: var(--rojo); }
 .error:empty { display: none; }
+
+/* Inicio */
+.opciones { display: inline-flex; margin: 24px 0; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; }
+.opciones button { min-height: 44px; padding: 0 20px; font-weight: 600; }
+.opciones [aria-pressed=true] { background: var(--ink); color: #fff; }
+.comunes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+.comunes button { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-height: 116px; padding: 16px; border: 2px solid #8b90a0; border-radius: 6px; text-align: left; font-weight: 600; line-height: 1.25; }
+.comunes button:not([aria-pressed=true]):hover { background: var(--azul2); }
+.comunes .i { width: 32px; height: 32px; }
+.comunes [aria-pressed=true] { background: var(--am); border-color: var(--ink); }
+.avisos { margin-top: 16px; }
+.dos .aviso { margin-top: 28px; }
+@media (max-width: 760px) { .comunes { grid-template-columns: 1fr 1fr; gap: 10px; } .comunes button { min-height: 96px; padding: 14px; } }
+.texto { max-width: 720px; }
+.texto h2 { margin: 32px 0 8px; }
+.texto li { margin: 6px 0 6px 20px; list-style: disc; }
+.texto p + p { margin-top: 12px; }
+
+/* Tablas de las guías */
+.tabla { margin: 20px 0; border-top: 1px solid var(--linea); }
+.tabla div { display: grid; grid-template-columns: 170px 1fr; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--linea); }
+.tabla dt { display: flex; align-items: center; gap: 10px; font-weight: 650; color: var(--ink); }
+.tabla dd { margin: 0; font-weight: 400; }
+dialog .aviso { margin-bottom: 20px; }
+.band > p a { color: var(--azul); }
+.tabla i { flex: none; width: 26px; height: 26px; border: 1px solid var(--ink); border-radius: 50%; }
+@media (max-width: 560px) { .tabla div { grid-template-columns: 1fr; } }
+#instalar { margin-top: 36px; }

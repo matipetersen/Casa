@@ -1,8 +1,9 @@
-import { TIPOS, TIPO, USOS, PLANTILLA, propios, posibles, DIFICULTAD, REPARACIONES, LISTAS } from './catalogo.js';
+import { TIPOS, TIPO, USOS, PLANTILLA, propios, posibles, DIFICULTAD, REPARACIONES, LISTAS, COMUNES, revisor } from './catalogo.js';
 import { ico } from './iconos.js';
 import * as P from './plan.js';
-import { S, abrir, poner, sacar, nuevoId, soloAca, respaldo, restaurar, usuario, cerrarSesion } from './store.js';
-import { entrar, crear, recuperar } from './nube.js';
+import { S, abrir, poner, sacar, nuevoId, soloAca, respaldo, restaurar, usuario, cerrarSesion, borrarCuenta, sinGuardar } from './store.js';
+import { CORREO } from './config.js';
+import { entrar, crear, recuperar, confirmarCorreo } from './nube.js';
 import { ia, iniciarIA, reconocer, diagnosticar } from './ia.js';
 
 const $ = s => document.querySelector(s);
@@ -80,7 +81,7 @@ const GREMIOS = [['plomero', 'Plomero'], ['gasista', 'Gasista'], ['electricista'
 
 const VISTAS = {
   hoy() {
-    if (!S.items.length) return casa().ambientes ? VISTAS.agregar() : VISTAS.ambientes();
+    if (!S.items.length) return VISTAS.inicio();
     const ts = tareas(), h = P.hoy(), fin = P.masDias(P.lunes(h), 6), sem = ts.filter(t => t.prox <= fin), c = casa();
     const tarde = sem.filter(t => t.prox < h).length, pronto = vencimientos().filter(v => P.dias(h, v.fecha) <= 30), anio = S.log.filter(l => l.fecha.slice(0, 4) === h.slice(0, 4));
     const gasto = anio.reduce((s, l) => s + (l.costo || 0), 0);
@@ -91,7 +92,7 @@ const VISTAS = {
         bloque('Lo que viene', ts.filter(t => t.prox > fin).slice(0, 8));
     return `<div class="azul"><div class="ancho"><h1>${sem.length ? plural(sem.length, 'tarea para esta semana', 'tareas para esta semana') : 'Esta semana no hay nada pendiente'}</h1>
       <p>${tarde ? plural(tarde, 'está atrasada.', 'están atrasadas.') : ts[0] ? (sem.length ? 'Vas al día.' : `Lo próximo es el ${corta(ts[0].prox)}.`) : 'No hay mantenimientos activos.'}</p></div>${cinta(ts)}</div>
-      <div class="band dos"><div>${avisoNuevo()}${cuerpo}</div><aside>
+      <div class="band dos"><div>${avisoNuevo()}${cuerpo}${S.items.length < 9 && !semana ? '<p class="aviso"><span>¿Falta algo? Jardín, auto, pileta y 50 cosas más tienen su guía.</span><a class="btn sec" href="#agregar">Agregar</a></p>' : ''}</div><aside>
         <section><h2>En una emergencia</h2><dl>${CORTES.map(([k, n]) => `<dt>${n}</dt><dd>${c[k] ? esc(c[k]) : '<button class="link" data-a="casa">Anotar dónde está</button>'}</dd>`).join('')}
         ${GREMIOS.filter(([k]) => c[k]).map(([k, n]) => `<dt>${n}</dt><dd>${esc(c[k])}</dd>`).join('')}</dl></section>
         <section><h2>Este año</h2><dl><dt>Hechas</dt><dd>${plural(anio.length, 'tarea', 'tareas')}</dd><dt>Gastado</dt><dd>${plata(gasto)}</dd><dt>Ahorrado por hacerlo vos</dt><dd>${anio.some(l => l.presu) ? plata(anio.reduce((s, l) => s + ahorro(l), 0)) : 'Anotá cuánto te cobraban al registrar una tarea'}</dd></dl></section>
@@ -99,7 +100,7 @@ const VISTAS = {
   },
 
   casa() {
-    if (!S.items.length) return casa().ambientes ? VISTAS.agregar() : VISTAS.ambientes();
+    if (!S.items.length) return VISTAS.inicio();
     return `<div class="band"><div class="cab"><h1>${esc(casa().nombre || (depto() ? 'Mi departamento' : 'Mi casa'))}</h1><span class="acciones"><a class="btn sec" href="#ambientes">Ambientes</a><a class="btn" href="#agregar">${ico('plus')}Agregar</a></span></div>
       <p class="bajada">Tocá el nombre de un ambiente para ver solo lo suyo.</p>
       ${dibujo(a => S.items.filter(i => i.amb === a.id).map(piezaMia).join(''), true)}
@@ -117,6 +118,16 @@ const VISTAS = {
       <aside><section><h2>Qué hay</h2><div class="atajos">${its.map(piezaMia).join('') || '<p>Nada cargado</p>'}</div></section>
         <section><h2>Agregar acá</h2><div class="atajos">${faltan.map(x => `<button class="pieza" data-a="sumaraca" data-v="${x.id}">${ico('plus')}${x.n}</button>`).join('')}</div>
         <form class="otro" data-f="aca"><label class="oculto" for="aca">Otro elemento</label><input id="aca" maxlength="60" list="tipos" placeholder="Otra cosa" value="${esc(texto.aca)}"><datalist id="tipos">${TIPOS.map(x => `<option value="${x.n}">`).join('')}</datalist><button class="btn sec">Sumar</button></form></section></aside></div></div>`;
+  },
+
+  // Primera vez: una pantalla y listo. Ambientes y lista completa quedan para después.
+  inicio() {
+    const n = sel.length, comunes = COMUNES[depto() ? 'depto' : 'casa'].map(k => TIPO[k]), otros = sel.filter(s => !comunes.some(x => x.id === s.tipo)).length;
+    return `<div class="band"><h1>¿Qué tenés en casa?</h1><p class="bajada">Tocá lo que haya. Con eso te decimos qué mantener, cuándo y cómo.</p>
+      <div class="opciones" role="group" aria-label="Tipo de vivienda">${[['casa', 'Casa'], ['depto', 'Departamento']].map(([k, t]) => `<button data-a="tipocasa" data-v="${k}" aria-pressed="${(casa().tipo || 'casa') === k}">${t}</button>`).join('')}</div>
+      <div class="comunes">${comunes.map(x => `<button data-a="comun" data-v="${x.id}" aria-pressed="${sel.some(s => s.tipo === x.id)}">${ico(x.i)}<span>${x.n}</span></button>`).join('')}</div>
+      <p><a href="#agregar">Ver la lista completa</a>${otros ? ` (${plural(otros, 'más elegido', 'más elegidos')})` : ''}</p>
+      </div>${n ? `<div class="pie"><button class="btn am" data-a="armar">Armar mi plan con ${plural(n, 'elemento', 'elementos')}</button></div>` : ''}`;
   },
 
   ambientes() {
@@ -157,7 +168,7 @@ const VISTAS = {
       return `<section class="mes"><h2>${fmt(a, { month: 'long' })}${a.endsWith('-01-01') || !k ? ` <small>${a.slice(0, 4)}</small>` : ''}</h2><p>${x.length ? `${dura(Math.round(min / 30) * 30) || 'Menos de media hora'} tuyas` : 'Mes libre'}</p>
         <ul>${x.map(({ t, f }) => `<li><button data-a="ficha" data-v="${esc(t.item.id)}|${esc(t.id)}"><time>${f.length > 1 ? `${f.length} veces` : P.fecha(f[0]).getDate()}</time><span>${esc(t.titulo)}<small>${esc(t.item.nombre)}${t.dif === 4 ? ', contratar' : ''}</small></span></button></li>`).join('')}</ul></section>`;
     }).join('');
-    return `<div class="band">${pestanas('plan')}<h1>Los próximos 12 meses</h1><p class="bajada">Para que te avise el teléfono, abrí una tarea y agendala en Google Calendar.</p>${ts.length ? `<div class="meses">${meses}</div>` : `<a class="btn" href="#agregar">${ico('plus')}Agregar elementos</a>`}</div>`;
+    return `<div class="band">${pestanas('plan')}<h1>Los próximos 12 meses</h1>${ts.length ? `<p class="bajada">Pasalos a tu calendario y te avisa el teléfono, a las 9 de cada día con tareas.</p><p class="avisos"><button class="btn sec" data-a="calendario">${ico('calendar-days')}Pasar a mi calendario</button></p>` : ''}${ts.length ? `<div class="meses">${meses}</div>` : `<a class="btn" href="#agregar">${ico('plus')}Agregar elementos</a>`}</div>`;
   },
 
   vencimientos() {
@@ -181,14 +192,15 @@ const VISTAS = {
 
   reparar() {
     const r = P.buscarReparacion(texto.falla || ''), hechas = S.log.filter(l => !l.item).sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
-    return `<div class="band"><h1>¿Qué se rompió?</h1>
+    return `<div class="band"><h1>¿Qué hay que arreglar o instalar?</h1>
       <form class="contar" data-f="falla"><label class="oculto" for="falla">Problema</label>
-        <textarea id="falla" rows="2" placeholder="Ej.: la canilla de la cocina gotea aunque la cierre fuerte">${esc(texto.falla)}</textarea>
+        <textarea id="falla" rows="2" placeholder="Ej.: la canilla gotea, inodoro tapado, instalar wifi mesh">${esc(texto.falla)}</textarea>
         ${ia.ok ? `<div>${ia.fotos ? `<label class="btn sec" for="ffotos">${ico('camera')}<span id="ffotos-t">Sumar foto</span></label><input class="oculto" id="ffotos" type="file" accept="image/*" multiple>` : ''}
         <button class="btn" ${ocupado ? 'disabled' : ''}>${ico('sparkles')}${ocupado === 'falla' ? 'Pensando…' : 'Preguntarle a Claude'}</button></div>` : ''}</form>
       ${guiaIA ? `<button class="guia-ia" data-a="guiaia"><b>${esc(guiaIA.titulo)}</b><span>Abrir la guía que armó Claude</span></button>` : ''}
-      <h2 id="rt">${texto.falla ? (r.length ? 'Esto puede ser' : 'No está entre las guías') : 'Lo más común'}</h2>
-      <ul class="fallas" id="fallas">${fallas(r)}</ul>
+      <h2 id="rt">${texto.falla ? (r.length ? 'Esto puede ser' : 'No está entre las guías') : 'Arreglar'}</h2>
+      <ul class="fallas" id="fallas">${fallas(texto.falla ? r : r.filter(x => !x.id.startsWith('i-')))}</ul>
+      <div id="instalar"${texto.falla ? ' hidden' : ''}><h2>Instalar y mejorar</h2><ul class="fallas">${fallas(REPARACIONES.filter(x => x.id.startsWith('i-')))}</ul></div>
       ${hechas.length ? `<h2 id="rh">Reparaciones hechas</h2><ul class="mats">${hechas.map(historia).join('')}</ul>` : ''}</div>`;
   },
 
@@ -210,6 +222,7 @@ const VISTAS = {
 const historia = l => `<li><span>${esc(l.titulo)}<small>${[corta(l.fecha), l.km ? `${l.km.toLocaleString('es-AR')} km` : '', l.costo ? `Costó ${plata(l.costo)}` : '', ahorro(l) > 0 ? `Ahorraste ${plata(ahorro(l))}` : '', l.nota].filter(Boolean).map(esc).join(' · ')}</small></span><button class="solo" data-a="borrarlog" data-v="${esc(l.id)}" aria-label="Borrar registro">${ico('x')}</button></li>`;
 const fallas = r => r.map(x => `<li><button data-a="reparacion" data-v="${x.id}">${ico(x.i)}<span><b>${x.titulo}</b>${nivel(x.dif)}</span></button></li>`).join('');
 
+const sinRevisar = clave => { const q = revisor(clave); return q.length ? `<p class="aviso"><span>Guía general, todavía sin revisar por ${q.map(x => `un ${x}`).join(' ni ')} matriculado. Ante la duda, no sigas.</span></p>` : ''; };
 const opAmb = id => (amb(id) ? '' : '<option value="" selected>Elegir</option>') + ambientes().map(a => `<option value="${esc(a.id)}"${a.id === id ? ' selected' : ''}>${esc(a.n)}</option>`).join('');
 const sueltos = () => S.items.filter(i => !amb(i.amb));
 function piezaMia(i) {
@@ -270,7 +283,7 @@ function pintar() {
   if (sx) $('.cinta') && ($('.cinta').scrollLeft = sx);
   if (id) { const e = document.getElementById(id); e?.focus({ preventScroll: true }); try { pos[0] != null && e.setSelectionRange(...pos); } catch { /* select, file */ } }
   const n = S.compras.filter(c => !c.ok).length;
-  $('#nav').innerHTML = NAV.map(([k, t, i]) => `<a href="#${k}"${k === vista || (k === 'casa' && ['agregar', 'ambientes', 'ambiente'].includes(vista)) || (k === 'plan' && ['vencimientos', 'listas'].includes(vista)) ? ' aria-current="page"' : ''}>${ico(i)}<span>${t}</span>${k === 'compras' && n ? `<em aria-label="${n} pendientes">${n}</em>` : ''}</a>`).join('');
+  $('#nav').innerHTML = NAV.map(([k, t, i]) => `<a href="#${k}"${k === vista || (k === 'casa' && ['agregar', 'ambientes', 'ambiente', 'inicio'].includes(vista)) || (k === 'plan' && ['vencimientos', 'listas'].includes(vista)) ? ' aria-current="page"' : ''}>${ico(i)}<span>${t}</span>${k === 'compras' && n ? `<em aria-label="${n} pendientes">${n}</em>` : ''}</a>`).join('');
 }
 
 function avisar(msg, deshacer) {
@@ -290,9 +303,10 @@ function guia(t, para) {
   const enLista = n => S.compras.some(c => !c.ok && mismo(c.n, n));
   const comp = (n, cant) => `<li><span>${esc(n)}${cant ? `<small>${esc(cant)}</small>` : ''}</span><button class="link" data-a="sumar" data-n="${esc(n)}" data-c="${esc(cant)}" data-p="${esc(para)}"${enLista(n) ? ' disabled>En la lista' : '>Agregar a compras'}</button></li>`;
   return `<p class="datos">${nivel(t.dif)}${t.min ? `<span>${ico('clock')}${dura(t.min)}</span>` : ''}${t.cada ? `<span>${ico('calendar-days')}${P.textoCada(t.cada)}${t.km ? ` o ${t.km.toLocaleString('es-AR')} km` : ''}${t.temp ? ', solo en temporada' : ''}</span>` : ''}</p>
-    <p class="conviene">${CONVIENE[t.dif]}</p>
+    ${t.tabla ? '' : `<p class="conviene">${CONVIENE[t.dif]}</p>`}
     ${t.ia ? '<p class="nota">Esta guía la generó Claude a partir de lo que contaste. Puede equivocarse: ante la duda, consultá a un técnico.</p>' : ''}
     ${t.porque ? `<p>${esc(t.porque)}</p>` : ''}${t.ojo ? `<p class="ojo">${ico('triangle-alert')}<span>${esc(t.ojo)}</span></p>` : ''}
+    ${t.tabla ? `<dl class="tabla">${t.tabla.map(([n, x, c]) => `<div><dt>${c ? `<i style="background:${c}"></i>` : ''}${esc(n)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>` : ''}
     ${t.pasos.length ? `<h3>${t.dif === 4 ? 'Qué pedir y qué mirar' : 'Cómo se hace'}</h3><ol>${t.pasos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}
     ${t.mat.length ? `<h3>Materiales</h3><ul class="mats">${t.mat.map(m => comp(...m)).join('')}</ul>` : ''}
     ${t.h.length ? `<h3>Herramientas</h3><ul class="mats">${t.h.map(h => comp(h, '')).join('')}</ul>` : ''}`;
@@ -317,7 +331,7 @@ const FICHAS = {
   ficha(v) {
     const t = buscarTarea(v); if (!t) return '';
     const p = P.partes(t.cada) || { n: 6, u: 'm' };
-    return cab(t.titulo, `${esc(t.item.nombre)}, ${esc(ambN(t.item.amb))}${t.on ? `. ${t.prox < P.hoy() ? '' : 'Próxima: '}${cuando(t.prox).toLowerCase()}` : '. Desactivada'}`) + guia(t, t.item.nombre) + `
+    return cab(t.titulo, `${esc(t.item.nombre)}, ${esc(ambN(t.item.amb))}${t.on ? `. ${t.prox < P.hoy() ? '' : 'Próxima: '}${cuando(t.prox).toLowerCase()}` : '. Desactivada'}`) + sinRevisar(`${t.item.tipo}.${t.id}`) + guia(t, t.item.nombre) + `
       ${registrar('hacer', v, t.item.tipo === 'auto' ? P.kmEn(t.item, P.hoy()) : undefined)}
       ${t.on ? `<div class="acciones"><button class="btn sec" data-a="posponer" data-v="${esc(v)}">Posponer una semana</button><a class="btn sec" href="${esc(agenda(t))}" target="_blank" rel="noopener">${ico('calendar-days')}Google Calendar</a></div>` : ''}
       <details><summary>Cambiar frecuencia o fecha</summary><form data-f="ajustar" data-v="${esc(v)}"><div class="campos">
@@ -326,7 +340,7 @@ const FICHAS = {
         <label for="ap">Próxima vez<input id="ap" type="date" required value="${t.prox || P.hoy()}"></label></div>
         <label class="check" for="ao"><input id="ao" type="checkbox"${t.on ? ' checked' : ''}>Incluir en el plan</label><button class="btn sec">Guardar cambios</button></form></details>`;
   },
-  reparacion(v) { const r = REPARACIONES.find(x => x.id === v); return r ? cab(r.titulo) + guia(r, 'Reparación') + registrar('reparada', r.titulo) : ''; },
+  reparacion(v) { const r = REPARACIONES.find(x => x.id === v); return r ? cab(r.titulo) + sinRevisar(r.id) + guia(r, 'Reparación') + registrar('reparada', r.titulo) : ''; },
   guiaia() { return guiaIA ? cab(guiaIA.titulo) + guia(guiaIA, 'Reparación') + registrar('reparada', guiaIA.titulo) : ''; },
   item(v) {
     const i = S.items.find(x => x.id === v); if (!i) return '';
@@ -353,10 +367,13 @@ const FICHAS = {
       <p class="nota">El país define las tiendas y la época del año de cada tarea.</p>
       <h3>Dónde se corta</h3><div class="campos">${CORTES.map(x => campo(x, 'Ej.: pasillo, detrás de la puerta')).join('')}</div>
       <h3>A quién llamar</h3><div class="campos">${GREMIOS.map(x => campo(x, 'Nombre y teléfono')).join('')}</div><button class="btn">Guardar</button></form>
-      ${usuario() ? `<h3>Tu cuenta</h3><p class="nota">${esc(usuario())}</p><div class="acciones"><button class="btn sec" data-a="salir">Cerrar sesión</button></div>` : ''}
+      ${usuario() ? `<h3>Tu cuenta</h3><p class="nota">${esc(usuario())}</p><div class="acciones"><button class="btn sec" data-a="salir">Cerrar sesión</button></div>
+        ${CORREO ? `<label class="check" for="c-avisos"><input id="c-avisos" type="checkbox" data-correo${c.avisos ? ' checked' : ''}>Recibir un correo los lunes con lo que toca</label>` : ''}
+        <details><summary>Borrar mi cuenta</summary><form data-f="borrarcuenta"><p class="nota">Se borran la cuenta y todos los datos de tu casa. No se puede deshacer.</p><div class="campos"><label class="todo" for="bk">Tu contraseña<input id="bk" type="password" autocomplete="current-password" required></label></div><p id="bk-e" class="error" role="alert"></p><button class="btn sec rojo">Borrar todo</button></form></details>` : ''}
       <h3>Copia de tus datos</h3><p class="nota">${soloAca() ? 'Tus datos están solo en este dispositivo. Guardá una copia cada tanto.' : 'Sirve de respaldo y para pasar tu casa a otro dispositivo.'}</p>
       <div class="acciones"><button class="btn sec" data-a="copiardatos">${ico('copy')}Copiar mis datos</button></div>
-      <details><summary>Traer una copia</summary><form data-f="restaurar"><div class="campos"><label class="todo" for="rd">Pegá acá los datos copiados<textarea id="rd" rows="4" required></textarea></label></div><button class="btn sec">Traer</button></form></details>`;
+      <details><summary>Traer una copia</summary><form data-f="restaurar"><div class="campos"><label class="todo" for="rd">Pegá acá los datos copiados<textarea id="rd" rows="4" required></textarea></label></div><button class="btn sec">Traer</button></form></details>
+      <p class="nota"><a href="privacidad.html">Privacidad</a></p>`;
   },
 };
 
@@ -397,12 +414,19 @@ const ACCION = {
     planear(t, { prox }); dlg.close(); avisar(`Pasó al ${corta(prox)}.`, () => poner('items', antes));
   },
   elegir(v) { const [tipo, a] = v.split('|'), n = sel.filter(s => s.tipo !== tipo || s.amb !== a); sel = n.length < sel.length ? n : [...sel, { tipo, nombre: TIPO[tipo].n, amb: a }]; pintar(); },
+  comun(v) { sel = sel.some(s => s.tipo === v) ? sel.filter(s => s.tipo !== v) : [...sel, { tipo: v, nombre: TIPO[v].n, amb: ambPara(v) }]; pintar(); },
+  calendario() {
+    const h = P.hoy(), dias = P.agenda(S.items, S.vence, h, P.masDias(h, 365), norte());
+    const u = URL.createObjectURL(new Blob([P.ics(dias, new Date().toISOString().replace(/[-:]|\.\d+/g, ''))], { type: 'text/calendar' })), a = document.createElement('a');
+    a.href = u; a.download = 'casa-al-dia.ics'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+    avisar(`${plural(dias.length, 'día', 'días')} con tareas. Abrí el archivo con tu calendario; si cambiás el plan, volvé a pasarlo.`);
+  },
   sumaraca(v) { cargar([{ tipo: v, nombre: TIPO[v].n, amb: ambSel }], `${TIPO[v].n}: listo, con su plan.`); },
   tipocasa(v) {
     const antes = casa(), nueva = plantilla(v), previos = ambientes().filter(a => S.items.some(i => i.amb === a.id) || (a.id !== a.uso && a.n !== a.uso));
     if ((antes.tipo || 'casa') === v && antes.ambientes) return;
     poner('casa', { ...antes, tipo: v, ambientes: [...nueva.map(a => previos.find(p => p.id === a.id) || a), ...previos.filter(p => !nueva.some(a => a.id === p.id))] });
-    sel = [];
+    sel = sel.map(s => (amb(s.amb) ? s : { ...s, amb: ambPara(s.tipo) })); pintar();
   },
   sumaramb(u) {
     const as = ambientes(), iguales = as.filter(a => a.uso === u).length; let n = iguales ? iguales + 1 : 0;
@@ -525,6 +549,10 @@ const FORM = {
     const b = $('[data-f=acceso] .btn'), c = val('ce'), k = $('#cc').value; b.disabled = true;
     try { await (nueva ? crear : entrar)(c, k); location.reload(); } catch (e) { b.disabled = false; $('#acc-e').textContent = errorAcceso(e); }
   },
+  async borrarcuenta() {
+    const b = $('[data-f=borrarcuenta] .btn'); b.disabled = true;
+    try { await borrarCuenta($('#bk').value); location.replace(location.pathname); } catch (e) { b.disabled = false; $('#bk-e').textContent = errorAcceso(e); }
+  },
   restaurar() { try { const n = restaurar(val('rd')); dlg.close(); avisar(`Listo: ${plural(n, 'elemento', 'elementos')}.`); ir('hoy'); } catch { avisar('Ese texto no es una copia válida o está incompleto. No cambié nada.'); } },
   casa() { const c = casa(); for (const k of ['nombre', 'pais', ...CORTES.map(x => x[0]), ...GREMIOS.map(x => x[0])]) c[k] = val('c-' + k); poner('casa', c); dlg.close(); avisar('Guardado.'); },
 };
@@ -535,11 +563,20 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.sel) sel[t.dataset.sel][t.dataset.k] = t.value;
   if (['desc', 'otro', 'falla', 'cn', 'vn', 'vf', 'vc', 'aca'].includes(t.id)) texto[t.id] = t.value;
-  if (t.id === 'falla') { const r = P.buscarReparacion(t.value); $('#fallas').innerHTML = fallas(r); $('#rt').textContent = t.value.trim() ? (r.length ? 'Esto puede ser' : 'No está entre las guías') : 'Lo más común'; }
+  if (t.id === 'falla') {
+    const r = P.buscarReparacion(t.value), busca = !!t.value.trim();
+    $('#fallas').innerHTML = fallas(busca ? r : r.filter(x => !x.id.startsWith('i-'))); $('#instalar').hidden = busca;
+    $('#rt').textContent = busca ? (r.length ? 'Esto puede ser' : 'No está entre las guías') : 'Arreglar';
+  }
 });
 document.addEventListener('change', e => {
   const { lista, p } = e.target.dataset;
   if (lista) { const ok = (S.listas.find(x => x.id === lista)?.ok || []).filter(x => x !== p); poner('listas', { id: lista, ok: e.target.checked ? [...ok, p] : ok }); }
+  if ('correo' in e.target.dataset) {
+    const on = e.target.checked; poner('casa', { ...casa(), avisos: on });
+    if (!on) avisar('No te mandamos más el resumen.');
+    else confirmarCorreo().then(m => avisar(m ? 'Te mandamos un correo para confirmar tu dirección. Sin eso no sale el resumen.' : 'Listo: te llega los lunes.'), () => avisar('No pudimos mandar la confirmación. Destildá y probá de nuevo.'));
+  }
   if (e.target.dataset.amb) {
     const { amb: id, k } = e.target.dataset, v = e.target.value.trim();
     if (v) poner('casa', { ...casa(), ambientes: ambientes().map(a => (a.id === id ? { ...a, [k]: v } : a)) }); else pintar();
@@ -552,7 +589,8 @@ function ir(v) { if (location.hash === '#' + v) ruta(); else location.hash = v; 
 // Si el ambiente del enlace no existe, cae en la casa entera. Se resuelve al pintar porque los datos llegan después.
 function leerRuta() {
   // Primera vez: se fija la dirección para que no salte de pantalla al ir guardando.
-  if (['', '#hoy', '#casa'].includes(location.hash) && !S.items.length && !casa().ambientes) location.replace('#ambientes');
+  if (['', '#hoy', '#casa'].includes(location.hash) && !S.items.length) location.replace('#inicio');
+  if (location.hash === '#inicio' && S.items.length) location.replace('#hoy');
   const v = location.hash.slice(1), a = v.startsWith('amb-') && ambientes().find(x => slug(x.id) === v);
   ambSel = a ? a.id : ''; vista = a ? 'ambiente' : v.startsWith('amb-') ? 'casa' : VISTAS[v] && v !== 'ambiente' ? v : 'hoy';
 }
@@ -560,7 +598,9 @@ function ruta() { pintar(); scrollTo(0, 0); }
 addEventListener('hashchange', ruta);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !main.contains(document.activeElement)) pintar(); });
 
-const ESTADO = { lento: 'No pude conectar con tus datos todavía. Sigo intentando.', caido: 'Se cortó la conexión con tus datos. Recargá la página.', local: 'Los datos se guardan solo en este navegador: iniciá sesión para tenerlos en todos lados.' };
+const ESTADO = { lento: 'No pude conectar con tus datos todavía. Sigo intentando.', caido: 'Se cortó la conexión con tus datos. Recargá la página.', local: 'Los datos se guardan solo en este navegador: iniciá sesión para tenerlos en todos lados.',
+  sinred: 'Sin conexión: estás viendo la última copia. Podés seguir, y se guarda cuando vuelva.',
+  rechazado: 'El servidor no aceptó algunos cambios. Siguen en este dispositivo: no cierres sesión y avisanos.' };
 
 // Acceso con correo y contraseña, solo si hay cuentas configuradas.
 let nueva = false;
@@ -574,6 +614,7 @@ function verAcceso() {
       <label for="cc">Contraseña<input id="cc" type="password" minlength="${nueva ? 8 : 6}" autocomplete="${nueva ? 'new-password' : 'current-password'}" required></label>
       ${nueva ? '<p class="nota">Al menos 8 caracteres.</p>' : ''}<p id="acc-e" class="error" role="alert"></p>
       <button class="btn">${nueva ? 'Crear cuenta' : 'Entrar'}</button></form>
+    ${nueva ? '<p class="nota">Al crearla aceptás cómo usamos tus datos: <a href="privacidad.html">privacidad</a>.</p>' : ''}
     <p><button class="link" data-a="modoacceso">${nueva ? 'Ya tengo cuenta' : 'Crear una cuenta'}</button>${nueva ? '' : '<button class="link" data-a="olvide">Olvidé mi contraseña</button>'}</p></div>`;
 }
 
@@ -582,8 +623,10 @@ function arrancar(d = {}) {
   sel = d.sel || []; texto = d.texto || {}; guiaIA = d.guiaIA || null;
   let pend = d.abierto;
   abrir(pintar, e => avisar(e?.code === 'invalid_argument' ? 'No tenés permiso para cambiar esta casa.' : 'No se pudo guardar. Revisá la conexión.'), s => {
-    $('#estado').textContent = ESTADO[s] || ''; $('#estado').hidden = !ESTADO[s];
-    if (s === 'entrar') return verAcceso();
+    const n = sinGuardar(), txt = s === 'pendiente' ? `Sin conexión: ${plural(n, 'cambio espera', 'cambios esperan')} en este dispositivo. Se ${n === 1 ? 'guarda' : 'guardan'} solos cuando vuelva.`.replace('guarda solos', 'guarda solo') : ESTADO[s] || '';
+    $('#estado').textContent = txt; $('#estado').hidden = !txt;
+    if (s === 'entrar') { listo = false; if (dlg.open) dlg.close(); return verAcceso(); }
+    if (['pendiente', 'aldia', 'sinred', 'rechazado'].includes(s)) return;
     if (s === 'lento' || listo) return;
     listo = s !== 'caido'; pintar();
     if (listo && pend) { mostrar(...pend); for (const [k, v] of d.campos || []) { const c = document.getElementById(k); if (c) c.type === 'checkbox' ? (c.checked = v) : (c.value = v); } pend = null; }

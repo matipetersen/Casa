@@ -74,3 +74,18 @@ test('cada uso de ambiente ofrece elementos, sin repetir', () => {
 test('reconoce lo que antes se cargaba a mano', () => {
   assert.deepEqual(['fumigacion', 'pecera', 'instrumentos de musica', 'Plantas interiores'].map(s => P.detectar(s)[0]?.tipo), ['plagas', 'pecera', 'instrumentos', 'interior']);
 });
+test('agenda: atrasado al primer día, temporada y vencimientos', () => {
+  const items = [{ id: 'a', tipo: 'heladera', nombre: 'Heladera', garantia: '2027-03-01', plan: { condensador: { on: true, prox: '2026-12-20' } } }, { id: 'b', tipo: 'x', nombre: 'Off', plan: {} }];
+  const d = P.agenda(items, [{ n: 'VTV', fecha: '2027-01-10' }], '2027-01-01', '2027-12-31', false);
+  assert.deepEqual(d.map(x => x.fecha), ['2027-01-01', '2027-01-10', '2027-01-30', '2027-03-01', '2027-07-01']);
+  assert.equal(d[0].cosas[0].tarde, true); assert.match(d[1].cosas[0].titulo, /VTV/);
+});
+test('ics válido: escapa, dobla a 75 bytes y no repite UID', () => {
+  const x = P.ics([{ fecha: '2027-12-31', cosas: [{ titulo: 'Limpiar; secar, ñandú\\' + 'é'.repeat(80), de: 'a\nb' }] }], '20270101T000000Z');
+  assert.ok(x.split('\r\n').every(l => new TextEncoder().encode(l).length <= 75));
+  const u = x.replace(/\r\n /g, ''); assert.match(u, /Limpiar\\; secar\\, ñandú\\\\é{80} \(a\\nb\)/); assert.match(u, /DTEND;VALUE=DATE:20280101/);
+});
+test('Reparar encuentra lo nuevo', () => {
+  const p = q => P.buscarReparacion(q).slice(0, 2).map(r => r.id);
+  for (const [q, id] of Object.entries({ 'inodoro tapado': 'r-destapar', 'cloaca tapada': 'r-cloaca', 'wifi mesh': 'i-mesh', 'zapatilla': 'i-zapatilla', 'pasacables': 'i-pasacables', 'burlete heladera': 'i-burlete', 'colores de cables': 'i-colores', 'hdmi': 'i-hdmi', 'ordenar cables': 'i-cables', 'humedad cimientos': 'r-cimientos', 'condensacion': 'r-condensacion', 'lampara wifi': 'i-luz', 'alacena torcida': 'r-alacena', 'puerta roza': 'r-puerta' })) assert.ok(p(q).includes(id), q + ' → ' + p(q));
+});

@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node server.mjs",
     "red": "node server.mjs --red",
+    "armar": "node herramientas/armar.mjs",
     "test": "node --test"
   },
   "optionalDependencies": {

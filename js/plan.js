@@ -120,3 +120,29 @@ export function buscarReparacion(texto) {
     return [w.filter(x => k.some(y => igual(x, y) || (x.length > 3 && y.startsWith(x)))).length, r];
   }).filter(x => x[0]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
 }
+
+// Lo que toca cada día entre dos fechas, para el calendario y el correo. Lo atrasado va al primer día.
+export function agenda(items, vence, desde, hasta, norte) {
+  const r = {}, sumar1 = (f, x) => (r[f] ||= []).push(x);
+  for (const i of items) {
+    for (const t of tareasDe(i)) if (t.on) for (const f of ocurrencias(t.prox < desde ? desde : t.prox, t.cada, hasta)) if (enTemporada(t, f, norte)) sumar1(f, { titulo: t.titulo, de: i.nombre, dif: t.dif, tarde: t.prox < desde && f === desde });
+  }
+  for (const v of [...vence, ...items.filter(i => i.garantia).map(i => ({ n: `Garantía: ${i.nombre}`, fecha: i.garantia }))]) {
+    const antes = masDias(v.fecha, -30);
+    if (antes >= desde && antes <= hasta) sumar1(antes, { titulo: `En 30 días vence: ${v.n}`, de: '' });
+    if (v.fecha >= desde && v.fecha <= hasta) sumar1(v.fecha, { titulo: `Vence hoy: ${v.n}`, de: '' });
+  }
+  return Object.keys(r).sort().map(f => ({ fecha: f, cosas: r[f] }));
+}
+
+// Archivo de calendario: un evento por día, con aviso a las 9. Mismo día, mismo UID: al importarlo de nuevo se actualiza.
+export function ics(dias, sello) {
+  const e = s => s.replace(/([\\,;])/g, '\\$1').replace(/\r?\n/g, '\\n'), junta = f => f.replace(/-/g, '');
+  // Las líneas no pueden pasar de 75 bytes; se cortan sin partir una letra.
+  const doblar = l => { let r = '', n = 0; for (const c of l) { const b = new TextEncoder().encode(c).length; if (n + b > 73) { r += '\r\n '; n = 1; } r += c; n += b; } return r; };
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Casa al dia//ES', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Casa al día',
+    ...dias.flatMap(({ fecha: f, cosas }) => ['BEGIN:VEVENT', `UID:${f}@casa-al-dia`, `DTSTAMP:${sello}`, `DTSTART;VALUE=DATE:${junta(f)}`, `DTEND;VALUE=DATE:${junta(masDias(f, 1))}`, 'TRANSP:TRANSPARENT',
+      'SUMMARY:' + e(cosas.length === 1 ? `Casa: ${cosas[0].titulo}` : `Casa: ${cosas.length} tareas`), 'DESCRIPTION:' + e(cosas.map(c => `• ${c.titulo}${c.de ? ` (${c.de})` : ''}`).join('\n')),
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT9H', 'DESCRIPTION:Casa al día', 'END:VALARM', 'END:VEVENT']),
+    'END:VCALENDAR', ''].map(doblar).join('\r\n');
+}

@@ -9,7 +9,7 @@ export const sesion = () => ses;
 const fijar = s => { ses = s; if (s) localStorage.setItem(CLAVE, JSON.stringify(s)); else localStorage.removeItem(CLAVE); };
 
 async function pedir(url, op) {
-  const r = await fetch(url, op), d = await r.json().catch(() => ({}));
+  const r = await fetch(url, { signal: AbortSignal.timeout(12000), ...op }), d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(d.error?.message || 'HTTP ' + r.status), { estado: r.status });
   return d;
 }
@@ -25,6 +25,17 @@ export const entrar = (email, clave) => identificar('signInWithPassword', email,
 export const crear = (email, clave) => identificar('signUp', email, clave);
 export const recuperar = email => cuenta('sendOobCode', { requestType: 'PASSWORD_RESET', email });
 export const salir = () => fijar(null);
+export const confirmarCorreo = async () => {
+  const idToken = await token(), d = await cuenta('lookup', { idToken });
+  if (d.users?.[0]?.emailVerified) return false;
+  await cuenta('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken }); return true;
+};
+// Pide la contraseña de nuevo; borra primero los datos, que sin la cuenta ya no se podrían alcanzar.
+export async function borrarCuenta(clave, cols) {
+  await entrar(ses.email, clave);
+  for (const c of cols) await base('/' + c, { method: 'DELETE' });
+  await cuenta('delete', { idToken: ses.token }); fijar(null);
+}
 
 async function token() {
   if (!ses) throw Object.assign(new Error('sin sesión'), { estado: 401 });

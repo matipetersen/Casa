@@ -270,3 +270,22 @@ dialog .aviso { margin-bottom: 20px; }
 .tabla i { flex: none; width: 26px; height: 26px; border: 1px solid var(--ink); border-radius: 50%; }
 @media (max-width: 560px) { .tabla div { grid-template-columns: 1fr; } }
 #instalar { margin-top: 36px; }
+
+/* Decidir y pendientes */
+.decidir { margin: 16px 0; }
+.decidir details { margin: 0 0 12px; }
+#qr { margin-top: 12px; }
+.arreglo { flex-wrap: wrap; }
+.arreglo input { flex: 1 1 260px; }
+.arreglo select { flex: 0 1 240px; }
+.oficio { margin-top: 36px; }
+.oficio .aviso { margin: 16px 0 0; }
+.oficio > .btn { margin-top: 12px; }
+.oferta fieldset { margin: 0; padding: 0; border: 0; }
+.oferta legend { padding: 0; margin: 8px 0; font-weight: 700; font-size: 18px; }
+.oferta [hidden] { display: none; }
+.puntos { margin: 8px 0 16px; padding-left: 20px; list-style: disc; }
+.puntos li { margin-bottom: 8px; }
+.ley { margin-top: 36px; }
+.bajada + .btn { margin-top: 16px; }
+.nota a { color: var(--azul); }

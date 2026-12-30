@@ -13,7 +13,7 @@ if (!process.env.ANTHROPIC_API_KEY) delete process.env.ANTHROPIC_API_KEY;
 const RED = process.argv.includes('--red');
 const PUERTO = +(process.env.PORT || 8080);
 const ARCHIVO = process.env.CASA_DATOS || path.join(RAIZ, 'datos', 'casa.json');
-const COLS = ['items', 'log', 'compras', 'casa', 'vence', 'listas'];
+const COLS = ['items', 'log', 'compras', 'casa', 'vence', 'listas', 'arreglos', 'presus'];
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 
 // Si el archivo está dañado, esto corta el arranque: mejor eso que pisarlo.
@@ -90,7 +90,7 @@ const servidor = http.createServer(async (req, res) => {
       if (!claude) return enviar(503, { error: 'Sin credenciales' });
       return enviar(200, await preguntar(await cuerpo(req, 12e6)));
     }
-    const m = /^\/api\/datos\/(items|log|compras|casa|vence|listas)\/([\w-]{1,60})$/.exec(ruta);
+    const m = /^\/api\/datos\/(items|log|compras|casa|vence|listas|arreglos|presus)\/([\w-]{1,60})$/.exec(ruta);
     if (m && req.method === 'PUT') {
       const d = await cuerpo(req, 256e3);
       if (!d || typeof d !== 'object' || Array.isArray(d)) return enviar(400, { error: 'Se espera un objeto' });

@@ -1,7 +1,7 @@
 // Datos, según dónde corre: base compartida (publicada en Claude), cuentas en Firebase (js/config.js), servidor local (npm start) o este navegador.
 import { NUBE } from './config.js';
 import * as nube from './nube.js';
-export const S = { items: [], log: [], compras: [], casa: [], vence: [], listas: [] };
+export const S = { items: [], log: [], compras: [], casa: [], vence: [], listas: [], arreglos: [], presus: [] };
 const COLS = Object.keys(S), CLAVE = 'casa:v1:';
 let db = null, api = false, cuentas = false, ultima = 0, pendientes = 0, version = 0, avisar = () => {}, fallo = () => {};
 const cola = {};
@@ -19,8 +19,8 @@ export const sinGuardar = () => (cuentas && nube.sesion() ? Object.keys(leerPend
 
 function encimar(d) {
   for (const [ruta, v] of Object.entries(leerPend())) {
-    const [c, id] = ruta.split('/'); if (!d[c]) continue;
-    d[c] = d[c].filter(x => x.id !== id); if (v) d[c].push({ ...v, id });
+    const [c, id] = ruta.split('/'); if (!COLS.includes(c)) continue;
+    d[c] = (d[c] || []).filter(x => x.id !== id); if (v) d[c].push({ ...v, id });
   }
   return d;
 }

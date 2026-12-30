@@ -146,3 +146,45 @@ export function ics(dias, sello) {
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT9H', 'DESCRIPTION:Casa al día', 'END:VALARM', 'END:VEVENT']),
     'END:VCALENDAR', ''].map(doblar).join('\r\n');
 }
+
+// ¿Hacerlo o pagar? Con lo que cobran y lo que salen los materiales. Sin los dos datos no opina.
+export function conviene(cobran, materiales, min) {
+  if (!(cobran > 0) || !(materiales >= 0)) return null;
+  const ahorro = cobran - materiales;
+  return { ahorro, hora: ahorro > 0 && min ? ahorro / (min / 60) : 0 };
+}
+
+// Mensaje para pedir un solo presupuesto por todo lo de un oficio.
+export const pedido = cosas => `Hola, te pido presupuesto por ${cosas.length === 1 ? 'este arreglo' : 'estos arreglos, en una sola visita'}:\n\n${cosas.map((c, i) => `${i + 1}. ${c.n}${c.nota ? ` (${c.nota})` : ''}`).join('\n')}\n\n¿Cuánto saldría${cosas.length === 1 ? '' : ' todo junto'}, con materiales aparte, y cuándo podrías venir?`;
+
+// Revisar un presupuesto ajeno. No hay tabla de precios: compara con la tienda, con otros presupuestos y con la referencia que cargue la persona.
+export const ESCRITO = [['trabajo', 'Qué incluye el trabajo, punto por punto'], ['materiales', 'Materiales con marca y cantidad'], ['plazo', 'Cuándo empieza y cuándo termina'], ['garantia', 'Garantía, y qué cubre'], ['imprevistos', 'Qué pasa si aparece algo más'], ['limpieza', 'Quién se lleva los escombros y limpia'], ['datos', 'Nombre, CUIT o documento, y matrícula si es gas o luz']];
+const PIDE = { trabajo: '¿Qué incluye exactamente, y qué no?', materiales: '¿Qué materiales son, de qué marca, cuánta cantidad y a qué precio?', plazo: '¿Cuándo empezarías y cuántos días lleva?', garantia: '¿Qué garantía das y qué cubre?', imprevistos: 'Si aparece algo no previsto, ¿me avisás el costo antes de hacerlo?', limpieza: '¿Incluye retirar escombros y dejar limpio?', datos: '¿Me pasás tu nombre completo, CUIT y matrícula, si el trabajo la lleva?' };
+const pesos = v => `$ ${Math.round(v).toLocaleString('es-AR')}`;
+export function revisar(o) {
+  if (!(o.total > 0)) return null;
+  const k = 1 + (o.extra || 0) / 100, total = o.total * k, propio = o.modo === 'y', cobra = o.modo === 'd' ? (o.mat || 0) * k : 0, falta = propio && !o.tienda;
+  const mano = propio ? total : cobra ? total - cobra : o.modo === 's' && o.tienda ? total - o.tienda : 0;
+  const dias = (o.dias || 0) * (o.gente || 1), porDia = mano > 0 && dias ? mano / dias : 0, avisos = [];
+  const material = propio ? 0 : cobra || o.tienda || 0;
+  if (cobra > total || (o.modo === 's' && o.tienda > total)) avisos.push('Los materiales dan más que el total. Revisá los números, o preguntá qué materiales va a usar.');
+  if (cobra && o.tienda && cobra > o.tienda * 1.2) avisos.push(`Los materiales te los cobra ${pesos(cobra - o.tienda)} más que en la tienda (${Math.round((cobra / o.tienda - 1) * 100)} %). Algo por ir a comprar y traer es normal; si es mucho, ofrecé comprarlos vos.`);
+  if (o.ref && porDia) {
+    const d = Math.round((porDia / o.ref - 1) * 100);
+    avisos.push(d > 25 ? `La mano de obra está ${d} % arriba de tu referencia. Puede tener motivo (urgencia, altura, riesgo, viaje): preguntalo.` : d < -25 ? `La mano de obra está ${-d} % abajo de tu referencia. Fijate que no falte algo en el presupuesto.` : 'La mano de obra está cerca de tu referencia.');
+  }
+  if (o.adelanto > total) avisos.push('El adelanto es más que el total. Revisá los números.');
+  else if (o.adelanto && propio) avisos.push('Te pide adelanto y los materiales los comprás vos. Mejor pagar por avance.');
+  else if (o.adelanto && (material ? o.adelanto > material * 1.1 : o.adelanto > total / 2)) avisos.push(`El adelanto es el ${Math.round(o.adelanto / total * 100)} % del total${material ? ' y pasa lo que cuestan los materiales' : ''}. Ofrecé pagar los materiales al empezar y el resto por avance, con una parte al terminar.`);
+  if (!porDia && !avisos.length) avisos.push('Con los días de trabajo y el precio de los materiales se puede ver cuánto te cobra la mano de obra.');
+  return { costo: total + (propio ? o.tienda || 0 : 0), mano, porDia, falta, avisos, preguntas: ESCRITO.filter(([c]) => !o.ok.includes(c) && !(c === 'materiales' && propio)).map(([c]) => PIDE[c]) };
+}
+export const consulta = o => { const a = revisar(o); return `Hola${o.quien ? ` ${o.quien}` : ''}, gracias por el presupuesto${o.trabajo ? ` de ${o.trabajo.toLowerCase()}` : ''}. Antes de confirmar:\n\n${(a?.preguntas || []).map(x => `- ${x}`).join('\n')}\n\n¿Me lo pasás por escrito?`; };
+export function comparar(os) {
+  const filas = os.map(o => ({ o, a: revisar(o) })).sort((x, y) => x.a.falta - y.a.falta || x.a.costo - y.a.costo), base = filas[0].a.costo, ok = filas.filter(f => !f.a.falta);
+  for (const f of ok) { f.mas = Math.round(f.a.costo - base); f.pct = Math.round((f.a.costo / base - 1) * 100); }
+  const nota = os.length === 1 ? 'Con uno solo no se sabe si es caro. Pedí dos más por el mismo trabajo, con la misma lista.'
+    : ok.length > 1 && ok[1].a.costo > ok[0].a.costo * 1.3 ? 'El más bajo está muy por debajo del resto. Antes de elegirlo, fijate que incluya lo mismo.'
+      : 'El más bajo conviene solo si incluye lo mismo que los demás.';
+  return { filas, nota };
+}

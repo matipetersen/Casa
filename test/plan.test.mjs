@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../js/plan.js';
-import { TIPOS, REPARACIONES, ZONAS, USOS, PLANTILLA, posibles } from '../js/catalogo.js';
+import { TIPOS, REPARACIONES, ZONAS, USOS, PLANTILLA, posibles, REVISAR, oficio } from '../js/catalogo.js';
 
 test('sumar meses respeta el fin de mes', () => {
   assert.equal(P.sumar('2027-01-31', '1m'), '2027-02-28');
@@ -88,4 +88,29 @@ test('ics válido: escapa, dobla a 75 bytes y no repite UID', () => {
 test('Reparar encuentra lo nuevo', () => {
   const p = q => P.buscarReparacion(q).slice(0, 2).map(r => r.id);
   for (const [q, id] of Object.entries({ 'inodoro tapado': 'r-destapar', 'cloaca tapada': 'r-cloaca', 'wifi mesh': 'i-mesh', 'zapatilla': 'i-zapatilla', 'pasacables': 'i-pasacables', 'burlete heladera': 'i-burlete', 'colores de cables': 'i-colores', 'hdmi': 'i-hdmi', 'ordenar cables': 'i-cables', 'humedad cimientos': 'r-cimientos', 'condensacion': 'r-condensacion', 'lampara wifi': 'i-luz', 'alacena torcida': 'r-alacena', 'puerta roza': 'r-puerta', 'agujero de clavo': 'r-agujero', 'borde de cemento roto': 'r-cemento', 'mesa que baila': 'r-mesa', 'rechina la cama': 'r-ruido', 'bisagra chilla': 'r-ruido', 'lavarropas no desagota': 'r-lavarropas' })) assert.ok(p(q).includes(id), q + ' → ' + p(q));
+});
+test('toda guía que se hace en casa dice cuándo parar', () => {
+  for (const r of REPARACIONES) if (r.dif < 4) assert.ok(r.llama, r.id);
+  for (const x of TIPOS) for (const g of x.t) if (g.dif > 1 && g.dif < 4) assert.ok(g.llama, `${x.id}.${g.id}`);
+  for (const c of Object.values(REVISAR).flat()) { const [a, b] = c.split('.'), g = b ? TIPOS.find(x => x.id === a).t.find(y => y.id === b) : REPARACIONES.find(r => r.id === c); assert.ok(g.dif === 4 || g.llama, c); }
+});
+test('cada elemento y guía tiene oficio', () => {
+  const sin = [...TIPOS, ...REPARACIONES].map(x => x.id).filter(id => oficio(id) === 'otro');
+  assert.deepEqual(sin.sort(), ['instrumentos', 'matafuego', 'pecera', 'plagas']);
+  assert.equal(oficio('lavarropas.mangueras'), 'plomero'); assert.equal(oficio('lavarropas.filtro'), 'tecnico');
+});
+test('revisar presupuesto', () => {
+  const o = { total: 100000, extra: 21, modo: 'd', mat: 40000, tienda: 30000, dias: 2, gente: 1, adelanto: 90000, ref: 25000, ok: ['plazo'] }, a = P.revisar(o);
+  assert.equal(Math.round(a.costo), 121000); assert.equal(Math.round(a.mano), 72600); assert.equal(Math.round(a.porDia), 36300);
+  assert.match(a.avisos[0], /18\.400 más.*61 %/); assert.match(a.avisos[1], /45 % arriba/); assert.match(a.avisos[2], /74 % del total/); assert.equal(a.preguntas.length, 6);
+  const y = P.revisar({ total: 50000, modo: 'y', tienda: 20000, ok: [] }); assert.equal(y.costo, 70000); assert.equal(y.mano, 50000); assert.equal(y.preguntas.length, 6);
+  assert.equal(P.revisar({ total: 50000, modo: 'y', ok: [] }).falta, true); assert.equal(P.revisar({ total: 0, ok: [] }), null);
+  assert.equal(P.revisar({ total: 50000, modo: 's', ok: [] }).mano, 0);
+  const c = P.comparar([{ id: 'a', total: 150, modo: 's', ok: [] }, { id: 'b', total: 100, modo: 's', ok: [] }]); assert.equal(c.filas[0].o.id, 'b'); assert.equal(c.filas[1].pct, 50); assert.match(c.nota, /muy por debajo/);
+  assert.match(P.consulta({ ...o, quien: 'Ana', trabajo: 'Membrana' }), /^Hola Ana.*membrana/);
+});
+test('cuenta y pedido', () => {
+  assert.deepEqual(P.conviene(60000, 15000, 90), { ahorro: 45000, hora: 30000 });
+  assert.equal(P.conviene(100, 200, 60).hora, 0); assert.equal(P.conviene(0, 1, 1), null); assert.equal(P.conviene(5, NaN, 1), null);
+  assert.match(P.pedido([{ n: 'A' }, { n: 'B', nota: 'x' }]), /una sola visita:\n\n1\. A\n2\. B \(x\)/);
 });

@@ -1,4 +1,4 @@
-import { TIPOS, TIPO, USOS, PLANTILLA, propios, posibles, DIFICULTAD, REPARACIONES, LISTAS, COMUNES, revisor } from './catalogo.js';
+import { TIPOS, TIPO, USOS, PLANTILLA, propios, posibles, DIFICULTAD, REPARACIONES, LISTAS, COMUNES, revisor, OFICIOS, oficio } from './catalogo.js';
 import { ico } from './iconos.js';
 import * as P from './plan.js';
 import { S, abrir, poner, sacar, nuevoId, soloAca, respaldo, restaurar, usuario, cerrarSesion, borrarCuenta, sinGuardar } from './store.js';
@@ -77,7 +77,7 @@ function cinta(ts) {
 }
 
 const CORTES = [['agua', 'Llave de agua'], ['gas', 'Llave de gas'], ['luz', 'Tablero de luz']];
-const GREMIOS = [['plomero', 'Plomero'], ['gasista', 'Gasista'], ['electricista', 'Electricista']];
+const GREMIOS = [['plomero', 'Plomero'], ['gasista', 'Gasista'], ['electricista', 'Electricista'], ['albanil', 'Albañil'], ['tecnico', 'Técnico de electrodomésticos']];
 
 const VISTAS = {
   hoy() {
@@ -192,7 +192,7 @@ const VISTAS = {
 
   reparar() {
     const r = P.buscarReparacion(texto.falla || ''), hechas = S.log.filter(l => !l.item).sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
-    return `<div class="band"><h1>¿Qué hay que arreglar o instalar?</h1>
+    return `<div class="band">${pestReparar('reparar')}<h1>¿Qué hay que arreglar o instalar?</h1>
       <form class="contar" data-f="falla"><label class="oculto" for="falla">Problema</label>
         <textarea id="falla" rows="2" placeholder="Ej.: la canilla gotea, inodoro tapado, instalar wifi mesh">${esc(texto.falla)}</textarea>
         ${ia.ok ? `<div>${ia.fotos ? `<label class="btn sec" for="ffotos">${ico('camera')}<span id="ffotos-t">Sumar foto</span></label><input class="oculto" id="ffotos" type="file" accept="image/*" multiple>` : ''}
@@ -202,6 +202,30 @@ const VISTAS = {
       <ul class="fallas" id="fallas">${fallas(texto.falla ? r : r.filter(x => !x.id.startsWith('i-')))}</ul>
       <div id="instalar"${texto.falla ? ' hidden' : ''}><h2>Instalar y mejorar</h2><ul class="fallas">${fallas(REPARACIONES.filter(x => x.id.startsWith('i-')))}</ul></div>
       ${hechas.length ? `<h2 id="rh">Reparaciones hechas</h2><ul class="mats">${hechas.map(historia).join('')}</ul>` : ''}</div>`;
+  },
+
+  pendientes() {
+    const abiertos = S.arreglos, h = P.hoy(), c = casa(), grupos = Object.keys(OFICIOS).map(o => [o, abiertos.filter(a => a.oficio === o)]).filter(x => x[1].length);
+    return `<div class="band">${pestReparar('pendientes')}<h1>Arreglos pendientes</h1><p class="bajada">Lo que no vas a hacer vos. Juntá varios del mismo oficio y pagá una sola visita.</p>
+      <form class="otro arreglo" data-f="arreglo"><label class="oculto" for="gn">Qué hay que arreglar</label><input id="gn" maxlength="90" required placeholder="Ej.: enchufe del living flojo" value="${esc(texto.gn)}">
+        <label class="oculto" for="go">Quién lo hace</label><select id="go"><option value="">Elegir oficio por mí</option>${opOficio('')}</select><button class="btn">Anotar</button></form>
+      ${grupos.map(([o, as]) => {
+        const plan = visita(o), tel = telefono(c[o]), msg = P.pedido(as);
+        return `<section class="oficio"><div class="cab"><h2>${OFICIOS[o]}</h2>${c[o] ? `<span>${tel ? `<a href="tel:${tel}">${esc(c[o])}</a>` : esc(c[o])}</span>` : ''}</div>
+        <ul class="mats">${as.map(a => `<li><button class="abre" data-a="arreglo" data-v="${esc(a.id)}"><b>${esc(a.n)}</b><span>${[urgente(a) ? 'No lo dejes esperar' : `Anotado el ${corta(a.desde || h)}`, a.nota].filter(Boolean).map(esc).join('. ')}</span></button></li>`).join('')}</ul>
+        ${plan.length ? `<p class="aviso"><span>Aprovechá la visita: en los próximos 3 meses también toca ${plan.map(t => `<b>${esc(t.titulo.toLowerCase())}</b> (${esc(t.item.nombre)})`).join(', ')}.</span><button class="btn sec" data-a="sumarvisita" data-v="${o}">Sumar</button></p>` : ''}
+        <div class="acciones"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${ico('message-circle')}Pedir presupuesto por WhatsApp</a><button class="btn sec" data-a="copiarpedido" data-v="${o}">${ico('copy')}Copiar</button><button class="btn sec" data-a="oferta" data-v="${esc(`|${as.length > 1 ? `Arreglos: ${OFICIOS[o].toLowerCase()}` : as[0].n.replace(/\|/g, ' ')}|${o}`)}">Revisar lo que me pasaron</button></div>
+        ${as.length === 1 && !plan.length && !urgente(as[0]) ? '<p class="nota">Es uno solo. Si puede esperar, fijate qué más hay para el mismo oficio antes de llamar.</p>' : ''}</section>`;
+      }).join('') || '<p>No hay nada pendiente. Desde cualquier guía podés tocar «Dejarlo para» y queda acá.</p>'}</div>`;
+  },
+
+  presupuestos() {
+    const grupos = Object.entries(Object.groupBy ? Object.groupBy(S.presus, o => o.trabajo.trim().toLowerCase()) : S.presus.reduce((g, o) => ((g[o.trabajo.trim().toLowerCase()] ||= []).push(o), g), {}));
+    return `<div class="band">${pestReparar('presupuestos')}<h1>¿Está bien ese presupuesto?</h1><p class="bajada">Anotá lo que te pasaron. Separa la mano de obra, revisa los materiales y te dice qué preguntar antes de aceptar.</p>
+      <button class="btn" data-a="oferta" data-v="">Revisar un presupuesto</button>
+      ${grupos.map(([, os]) => { const c = P.comparar(os); return `<section class="oficio"><h2>${esc(os[0].trabajo)}</h2><ul class="mats">${c.filas.map(f => `<li><button class="abre" data-a="oferta" data-v="${esc(f.o.id)}"><b>${esc(f.o.quien || 'Sin nombre')}: ${plata(f.a.costo)}</b><span>${[f.a.falta ? 'Faltan sumar los materiales' : f.mas ? `${plata(f.mas)} más que el más bajo (${f.pct} %)` : os.length > 1 ? 'El más bajo' : '', f.a.porDia ? `${plata(f.a.porDia)} por persona y por día` : '', f.a.preguntas.length ? plural(f.a.preguntas.length, 'cosa sin aclarar', 'cosas sin aclarar') : 'Todo por escrito'].filter(Boolean).join('. ')}</span></button></li>`).join('')}</ul>
+        ${c.nota ? `<p class="nota">${c.nota}</p>` : ''}<button class="btn sec" data-a="oferta" data-v="${esc(`|${os[0].trabajo.replace(/\|/g, ' ')}|${os[0].oficio}`)}">Sumar otro para comparar</button></section>`; }).join('')}
+      ${casa().pais === 'ar' ? '<p class="nota ley">En Argentina, la ley 24.240 obliga a quien repara a darte un presupuesto por escrito antes de empezar. Pedilo siempre, aunque sea por mensaje.</p>' : ''}</div>`;
   },
 
   compras() {
@@ -220,6 +244,12 @@ const VISTAS = {
 };
 
 const historia = l => `<li><span>${esc(l.titulo)}<small>${[corta(l.fecha), l.km ? `${l.km.toLocaleString('es-AR')} km` : '', l.costo ? `Costó ${plata(l.costo)}` : '', ahorro(l) > 0 ? `Ahorraste ${plata(ahorro(l))}` : '', l.nota].filter(Boolean).map(esc).join(' · ')}</small></span><button class="solo" data-a="borrarlog" data-v="${esc(l.id)}" aria-label="Borrar registro">${ico('x')}</button></li>`;
+const pestReparar = v => `<nav class="pestanas scroll" aria-label="Reparar">${[['reparar', 'Guías'], ['pendientes', `Pendientes${S.arreglos.length ? ` (${S.arreglos.length})` : ''}`], ['presupuestos', 'Presupuestos']].map(([k, n]) => `<a href="#${k}"${k === v ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
+const opOficio = sel => Object.entries(OFICIOS).map(([k, n]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${n}</option>`).join('');
+const urgente = a => !!REPARACIONES.find(r => r.id === a.guia)?.urge;
+const telefono = s => { const n = /\+?\d[\d\s().-]{5,}\d/.exec(s || ''); return n ? n[0].replace(/[^\d+]/g, '') : ''; };
+// Lo profesional que ya está en el plan para ese oficio y todavía no se anotó.
+const visita = o => tareas().filter(t => t.dif === 4 && P.dias(P.hoy(), t.prox) <= 90 && oficio(`${t.item.tipo}.${t.id}`) === o && !S.arreglos.some(a => a.tarea === `${t.item.id}|${t.id}`));
 const fallas = r => r.map(x => `<li><button data-a="reparacion" data-v="${x.id}">${ico(x.i)}<span><b>${x.titulo}</b>${nivel(x.dif)}</span></button></li>`).join('');
 
 const sinRevisar = clave => { const q = revisor(clave); return q.length ? `<p class="aviso"><span>Guía general, todavía sin revisar por ${q.map(x => `un ${x}`).join(' ni ')} matriculado. Ante la duda, no sigas.</span></p>` : ''; };
@@ -283,7 +313,7 @@ function pintar() {
   if (sx) $('.cinta') && ($('.cinta').scrollLeft = sx);
   if (id) { const e = document.getElementById(id); e?.focus({ preventScroll: true }); try { pos[0] != null && e.setSelectionRange(...pos); } catch { /* select, file */ } }
   const n = S.compras.filter(c => !c.ok).length;
-  $('#nav').innerHTML = NAV.map(([k, t, i]) => `<a href="#${k}"${k === vista || (k === 'casa' && ['agregar', 'ambientes', 'ambiente', 'inicio'].includes(vista)) || (k === 'plan' && ['vencimientos', 'listas'].includes(vista)) ? ' aria-current="page"' : ''}>${ico(i)}<span>${t}</span>${k === 'compras' && n ? `<em aria-label="${n} pendientes">${n}</em>` : ''}</a>`).join('');
+  $('#nav').innerHTML = NAV.map(([k, t, i]) => `<a href="#${k}"${k === vista || (k === 'casa' && ['agregar', 'ambientes', 'ambiente', 'inicio'].includes(vista)) || (k === 'plan' && ['vencimientos', 'listas'].includes(vista)) || (k === 'reparar' && ['pendientes', 'presupuestos'].includes(vista)) ? ' aria-current="page"' : ''}>${ico(i)}<span>${t}</span>${k === 'compras' && n ? `<em aria-label="${n} pendientes">${n}</em>` : ''}</a>`).join('');
 }
 
 function avisar(msg, deshacer) {
@@ -299,11 +329,45 @@ function avisar(msg, deshacer) {
 const cab = (t, sub) => `<div class="cab"><div><h2 id="dlg-t">${esc(t)}</h2>${sub ? `<p>${sub}</p>` : ''}</div><button class="solo" data-a="cerrar" aria-label="Cerrar">${ico('x')}</button></div>`;
 const opU = u => `<option value="d"${u === 'd' ? ' selected' : ''}>días</option><option value="m"${u === 'm' ? ' selected' : ''}>meses</option>`;
 
-function guia(t, para) {
+// Lo que ayuda a decidir: la cuenta y dejarlo para otro.
+function decidir(t, clave, tarea) {
+  if (tarea && t.dif === 1) return '';
+  const o = oficio(clave), ya = S.arreglos.some(a => (tarea ? a.tarea === tarea : a.guia === clave && clave));
+  return `<div class="decidir">${t.dif < 4 && !t.tabla ? `<details class="cuenta" data-min="${t.min || 0}" data-dif="${t.dif}"><summary>¿Me conviene? Hacé la cuenta</summary><div class="campos">
+      <label for="qc">Cuánto te cobran<input id="qc" type="number" min="0" step="any" inputmode="decimal" placeholder="Mano de obra y materiales"></label>
+      <label for="qm">Cuánto gastás vos<input id="qm" type="number" min="0" step="any" inputmode="decimal" placeholder="Materiales y herramientas"></label></div><p id="qr" role="status">Poné los dos números. Contá las herramientas que tengas que comprar.</p></details>` : ''}
+    ${t.tabla ? '' : `<button class="btn sec" data-a="dejar" data-v="${esc(clave)}" data-t="${esc(tarea || '')}" data-n="${esc(t.item ? `${t.titulo} (${t.item.nombre})` : t.titulo)}"${ya ? ' disabled' : ''}>${ico('clipboard-list')}${ya ? 'Está en pendientes' : `Dejarlo para ${o === 'otro' ? 'un profesional' : `el ${OFICIOS[o].toLowerCase()}`}`}</button>`}</div>`;
+}
+function cuenta() {
+  const d = $('.cuenta'), num = id => ($(id).value === '' ? NaN : parseFloat($(id).value)), c = num('#qc'), m = num('#qm'), r = P.conviene(c, m, +d.dataset.min);
+  if ($('#hp') && c >= 0) $('#hp').value = c;
+  if ($('#hc') && m >= 0) $('#hc').value = m;
+  $('#qr').innerHTML = !r ? 'Poné los dos números. Contá las herramientas que tengas que comprar.'
+    : r.ahorro <= 0 ? '<b>Contratalo.</b> Haciéndolo vos gastás lo mismo o más.'
+      : `<b>Haciéndolo vos te ahorrás ${plata(r.ahorro)}.</b> ${r.hora ? `Lleva cerca de ${dura(+d.dataset.min)}: ${plata(r.hora)} por cada hora tuya.` : ''}${d.dataset.dif === '3' ? ' Ojo: es difícil, y si sale mal lo pagás dos veces.' : ''}`;
+}
+
+function leerOferta() {
+  const o = { ok: [...dlg.querySelectorAll('[data-ok]:checked')].map(x => x.dataset.ok) };
+  for (const k of ['trabajo', 'quien', 'oficio', 'modo']) o[k] = val('p-' + k);
+  for (const k of ['total', 'extra', 'mat', 'tienda', 'dias', 'gente', 'adelanto', 'ref']) o[k] = Math.max(0, parseFloat(val('p-' + k)) || 0);
+  return o;
+}
+function revisarOferta() {
+  const o = leerOferta(), a = P.revisar(o), msg = P.consulta(o);
+  $('#p-mat').closest('label').hidden = o.modo !== 'd';
+  $('#p-busca').href = 'https://www.google.com/search?q=' + encodeURIComponent(`cuánto cobra por día ${o.oficio === 'otro' ? o.trabajo : OFICIOS[o.oficio].toLowerCase()} mano de obra ${pais()[0]} ${P.hoy().slice(0, 4)}`);
+  $('#p-res').innerHTML = !a ? '' : `<h3>Cómo queda</h3><dl class="tabla">${[['Lo que vas a pagar en total', plata(a.costo) + (a.falta ? ' más los materiales' : '')], a.mano > 0 && ['Mano de obra', plata(a.mano)], a.porDia && ['Por persona y por día', plata(a.porDia)]].filter(Boolean).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    ${a.avisos.length ? `<h3>Para mirar</h3><ul class="puntos">${a.avisos.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+    ${a.preguntas.length ? `<h3>Antes de aceptar, preguntá</h3><ul class="puntos">${a.preguntas.map(x => `<li>${x}</li>`).join('')}</ul><div class="acciones"><a class="btn sec" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${ico('message-circle')}Mandar por WhatsApp</a><button type="button" class="btn sec" data-a="copiarpreguntas">${ico('copy')}Copiar</button></div>` : ''}`;
+}
+
+function guia(t, para, clave = '', tarea = '') {
   const enLista = n => S.compras.some(c => !c.ok && mismo(c.n, n));
   const comp = (n, cant) => `<li><span>${esc(n)}${cant ? `<small>${esc(cant)}</small>` : ''}</span><button class="link" data-a="sumar" data-n="${esc(n)}" data-c="${esc(cant)}" data-p="${esc(para)}"${enLista(n) ? ' disabled>En la lista' : '>Agregar a compras'}</button></li>`;
   return `<p class="datos">${nivel(t.dif)}${t.min ? `<span>${ico('clock')}${dura(t.min)}</span>` : ''}${t.cada ? `<span>${ico('calendar-days')}${P.textoCada(t.cada)}${t.km ? ` o ${t.km.toLocaleString('es-AR')} km` : ''}${t.temp ? ', solo en temporada' : ''}</span>` : ''}</p>
     ${t.tabla ? '' : `<p class="conviene">${CONVIENE[t.dif]}</p>`}
+    ${decidir(t, clave, tarea)}
     ${t.ia ? '<p class="nota">Esta guía la generó Claude a partir de lo que contaste. Puede equivocarse: ante la duda, consultá a un técnico.</p>' : ''}
     ${t.porque ? `<p>${esc(t.porque)}</p>` : ''}${t.ojo ? `<p class="ojo">${ico('triangle-alert')}<span>${esc(t.ojo)}</span></p>` : ''}
     ${t.llama ? `<h3>Cuándo parar y llamar a alguien</h3><p>${esc(t.llama)}</p>` : ''}
@@ -332,7 +396,7 @@ const FICHAS = {
   ficha(v) {
     const t = buscarTarea(v); if (!t) return '';
     const p = P.partes(t.cada) || { n: 6, u: 'm' };
-    return cab(t.titulo, `${esc(t.item.nombre)}, ${esc(ambN(t.item.amb))}${t.on ? `. ${t.prox < P.hoy() ? '' : 'Próxima: '}${cuando(t.prox).toLowerCase()}` : '. Desactivada'}`) + sinRevisar(`${t.item.tipo}.${t.id}`) + guia(t, t.item.nombre) + `
+    return cab(t.titulo, `${esc(t.item.nombre)}, ${esc(ambN(t.item.amb))}${t.on ? `. ${t.prox < P.hoy() ? '' : 'Próxima: '}${cuando(t.prox).toLowerCase()}` : '. Desactivada'}`) + sinRevisar(`${t.item.tipo}.${t.id}`) + guia(t, t.item.nombre, `${t.item.tipo}.${t.id}`, v) + `
       ${registrar('hacer', v, t.item.tipo === 'auto' ? P.kmEn(t.item, P.hoy()) : undefined)}
       ${t.on ? `<div class="acciones"><button class="btn sec" data-a="posponer" data-v="${esc(v)}">Posponer una semana</button><a class="btn sec" href="${esc(agenda(t))}" target="_blank" rel="noopener">${ico('calendar-days')}Google Calendar</a></div>` : ''}
       <details><summary>Cambiar frecuencia o fecha</summary><form data-f="ajustar" data-v="${esc(v)}"><div class="campos">
@@ -341,8 +405,33 @@ const FICHAS = {
         <label for="ap">Próxima vez<input id="ap" type="date" required value="${t.prox || P.hoy()}"></label></div>
         <label class="check" for="ao"><input id="ao" type="checkbox"${t.on ? ' checked' : ''}>Incluir en el plan</label><button class="btn sec">Guardar cambios</button></form></details>`;
   },
-  reparacion(v) { const r = REPARACIONES.find(x => x.id === v); return r ? cab(r.titulo) + sinRevisar(r.id) + guia(r, 'Reparación') + registrar('reparada', r.titulo) : ''; },
+  reparacion(v) { const r = REPARACIONES.find(x => x.id === v); return r ? cab(r.titulo) + sinRevisar(r.id) + guia(r, 'Reparación', r.id) + registrar('reparada', r.titulo) : ''; },
   guiaia() { return guiaIA ? cab(guiaIA.titulo) + guia(guiaIA, 'Reparación') + registrar('reparada', guiaIA.titulo) : ''; },
+  arreglo(v) {
+    const a = S.arreglos.find(x => x.id === v); if (!a) return '';
+    const g = a.tarea ? buscarTarea(a.tarea) && ['ficha', a.tarea] : REPARACIONES.some(r => r.id === a.guia) && ['reparacion', a.guia];
+    return cab(a.n, OFICIOS[a.oficio]) + `${g ? `<p><button class="link" data-a="${g[0]}" data-v="${esc(g[1])}">Ver la guía: qué pedir y qué mirar</button></p>` : ''}
+      <form data-f="editararreglo" data-v="${esc(v)}"><div class="campos"><label class="todo" for="en">Qué hay que arreglar<input id="en" required maxlength="90" value="${esc(a.n)}"></label>
+        <label for="eo">Quién lo hace<select id="eo">${opOficio(a.oficio)}</select></label>
+        <label class="todo" for="et">Detalle para el presupuesto<input id="et" maxlength="300" placeholder="Medidas, desde cuándo pasa, qué probaste" value="${esc(a.nota)}"></label></div>
+        <div class="acciones"><button class="btn sec">Guardar</button><button type="button" class="btn sec rojo" data-a="borrararreglo" data-v="${esc(v)}">${ico('trash-2')}Ya no hace falta</button></div></form>
+      ${registrar('arreglada', v)}`;
+  },
+  oferta(v) {
+    const [id, trab, of] = v.split('|'), o = S.presus.find(x => x.id === id) || { trabajo: trab || '', oficio: of || 'otro', modo: 's', ok: [] };
+    const num = (k, t, ph) => `<label for="p-${k}">${t}<input id="p-${k}" type="number" min="0" step="any" inputmode="decimal" placeholder="${ph}" value="${o[k] || ''}"></label>`;
+    return cab('Revisar un presupuesto') + `<form class="oferta" data-f="oferta" data-v="${esc(o.id || '')}"><div class="campos">
+        <label class="todo" for="p-trabajo">Qué trabajo es<input id="p-trabajo" required maxlength="90" list="p-tr" placeholder="Ej.: cambiar la membrana" value="${esc(o.trabajo)}"></label><datalist id="p-tr">${[...new Set(S.presus.map(x => x.trabajo))].map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+        <label for="p-quien">Quién lo pasó<input id="p-quien" maxlength="60" placeholder="Nombre" value="${esc(o.quien)}"></label><label for="p-oficio">Oficio<select id="p-oficio">${opOficio(o.oficio)}</select></label>
+        <label for="p-total">Total<input id="p-total" type="number" required min="1" step="any" inputmode="decimal" value="${o.total || ''}"></label>${num('extra', 'Más IVA u otro (%)', '0 si es final')}</div>
+      <h3>Materiales</h3><div class="campos"><label class="todo" for="p-modo">En ese total<select id="p-modo">${[['s', 'Van incluidos, sin detalle'], ['d', 'Van incluidos y dice cuánto son'], ['y', 'No van: los compro yo']].map(([k, n]) => `<option value="${k}"${k === o.modo ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        ${num('mat', 'Lo que te cobra', 'Si lo dice')}${num('tienda', 'Lo que salen en la tienda', 'Buscalos vos')}</div>
+      <h3>Trabajo y pago</h3><div class="campos">${num('dias', 'Días de trabajo', 'Ej.: 2')}${num('gente', 'Personas', '1')}${num('adelanto', 'Adelanto que pide', '0')}${num('ref', 'Un día de ese oficio en tu zona', 'Opcional')}</div>
+        <p class="nota"><a id="p-busca" target="_blank" rel="noopener">Buscar valores de referencia</a>. Los sitios se contradicen: mirá dos o tres.</p>
+      <fieldset><legend>Qué dice por escrito</legend>${P.ESCRITO.map(([k, n]) => `<label class="check" for="pk-${k}"><input type="checkbox" id="pk-${k}" data-ok="${k}"${o.ok.includes(k) ? ' checked' : ''}>${n}</label>`).join('')}</fieldset>
+      <div id="p-res" role="status"></div>
+      <div class="acciones"><button class="btn">Guardar y comparar</button>${o.id ? `<button type="button" class="btn sec rojo" data-a="borraroferta" data-v="${esc(o.id)}">${ico('trash-2')}Borrar</button>` : ''}</div></form>`;
+  },
   item(v) {
     const i = S.items.find(x => x.id === v); if (!i) return '';
     const log = S.log.filter(l => l.item === v).sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
@@ -415,6 +504,20 @@ const ACCION = {
     planear(t, { prox }); dlg.close(); avisar(`Pasó al ${corta(prox)}.`, () => poner('items', antes));
   },
   elegir(v) { const [tipo, a] = v.split('|'), n = sel.filter(s => s.tipo !== tipo || s.amb !== a); sel = n.length < sel.length ? n : [...sel, { tipo, nombre: TIPO[tipo].n, amb: a }]; pintar(); },
+  dejar(v, b) {
+    const a = { id: nuevoId(), n: b.dataset.n.slice(0, 90), oficio: oficio(v), guia: v, tarea: b.dataset.t, nota: '', desde: P.hoy() };
+    poner('arreglos', a); mostrar(...abierto); avisar('Anotado en Reparar, Pendientes.', () => { sacar('arreglos', a.id); if (abierto) mostrar(...abierto); });
+  },
+  arreglo(v) { mostrar('arreglo', v); },
+  oferta(v) { mostrar('oferta', v); revisarOferta(); },
+  borraroferta(v) { const o = S.presus.find(x => x.id === v); dlg.close(); sacar('presus', v); avisar('Presupuesto borrado.', () => poner('presus', o)); },
+  copiarpreguntas() { (navigator.clipboard ? navigator.clipboard.writeText(P.consulta(leerOferta())) : Promise.reject()).then(() => avisar('Preguntas copiadas.'), () => avisar('El navegador no deja copiar desde acá.')); },
+  borrararreglo(v) { const a = S.arreglos.find(x => x.id === v); dlg.close(); sacar('arreglos', v); avisar('Quitado de pendientes.', () => poner('arreglos', a)); },
+  sumarvisita(o) {
+    const n = visita(o).map(t => ({ id: nuevoId(), n: `${t.titulo} (${t.item.nombre})`.slice(0, 90), oficio: o, guia: `${t.item.tipo}.${t.id}`, tarea: `${t.item.id}|${t.id}`, nota: '', desde: P.hoy() }));
+    n.forEach(a => poner('arreglos', a)); avisar('Sumado al mismo pedido.', () => n.forEach(a => sacar('arreglos', a.id)));
+  },
+  copiarpedido(o) { (navigator.clipboard ? navigator.clipboard.writeText(P.pedido(S.arreglos.filter(a => a.oficio === o))) : Promise.reject()).then(() => avisar('Pedido copiado.'), () => avisar('El navegador no deja copiar desde acá.')); },
   comun(v) { sel = sel.some(s => s.tipo === v) ? sel.filter(s => s.tipo !== v) : [...sel, { tipo: v, nombre: TIPO[v].n, amb: ambPara(v) }]; pintar(); },
   calendario() {
     const h = P.hoy(), dias = P.agenda(S.items, S.vence, h, P.masDias(h, 365), norte());
@@ -526,6 +629,21 @@ const FORM = {
   compra() { const n = val('cn'); if (!n) return; texto.cn = ''; $('#cn').value = ''; comprar(n); },
   hacer(v) { const f = val('hf'), c = parseFloat(val('hc')), n = val('hn'), p = parseFloat(val('hp')), k = $('#hk') ? parseInt(val('hk'), 10) || 0 : 0; dlg.close(); completar(v, f, c, n, p, k); },
   vence() { const x = { id: nuevoId(), n: val('vn'), fecha: val('vf'), cada: val('vc') }; Object.assign(texto, { vn: '', vf: '', vc: '' }); $('#vn').value = ''; poner('vence', x); avisar('Agregado.', () => sacar('vence', x.id)); },
+  arreglo() {
+    const n = val('gn'); if (!n) return;
+    const g = P.buscarReparacion(n)[0], o = val('go') || (g ? oficio(g.id) : 'otro'), a = { id: nuevoId(), n, oficio: o, guia: '', tarea: '', nota: '', desde: P.hoy() };
+    texto.gn = ''; $('#gn').value = ''; poner('arreglos', a); avisar(`Anotado en ${OFICIOS[o]}.`, () => sacar('arreglos', a.id));
+  },
+  oferta(v) { const o = { ...leerOferta(), id: v || nuevoId() }; poner('presus', o); dlg.close(); if (vista !== 'presupuestos') ir('presupuestos'); avisar('Presupuesto guardado.'); },
+  editararreglo(v) { const a = S.arreglos.find(x => x.id === v); poner('arreglos', { ...a, n: val('en'), oficio: val('eo'), nota: val('et') }); dlg.close(); avisar('Guardado.'); },
+  arreglada(v) {
+    const a = S.arreglos.find(x => x.id === v), d = [val('hf'), parseFloat(val('hc')) || 0, val('hn'), parseFloat(val('hp')) || 0];
+    dlg.close();
+    // Si venía del plan, se marca hecha ahí: así se reprograma.
+    if (a.tarea && buscarTarea(a.tarea)) completar(a.tarea, ...d);
+    else { const l = { id: nuevoId(), item: '', nombre: 'Reparación', tarea: '', titulo: a.n, fecha: d[0], costo: d[1], presu: d[3], nota: d[2] }; poner('log', l); avisar('Registrado en reparaciones hechas.', () => { sacar('log', l.id); poner('arreglos', a); }); }
+    sacar('arreglos', v);
+  },
   reparada(titulo) {
     const l = { id: nuevoId(), item: '', nombre: 'Reparación', tarea: '', titulo, fecha: val('hf'), costo: parseFloat(val('hc')) || 0, presu: parseFloat(val('hp')) || 0, nota: val('hn') };
     dlg.close(); poner('log', l);
@@ -563,7 +681,9 @@ document.addEventListener('submit', e => { e.preventDefault(); FORM[e.target.dat
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.sel) sel[t.dataset.sel][t.dataset.k] = t.value;
-  if (['desc', 'otro', 'falla', 'cn', 'vn', 'vf', 'vc', 'aca'].includes(t.id)) texto[t.id] = t.value;
+  if (['desc', 'otro', 'falla', 'cn', 'vn', 'vf', 'vc', 'aca', 'gn'].includes(t.id)) texto[t.id] = t.value;
+  if (t.id === 'qc' || t.id === 'qm') cuenta();
+  if (t.closest('.oferta')) revisarOferta();
   if (t.id === 'falla') {
     const r = P.buscarReparacion(t.value), busca = !!t.value.trim();
     $('#fallas').innerHTML = fallas(busca ? r : r.filter(x => !x.id.startsWith('i-'))); $('#instalar').hidden = busca;

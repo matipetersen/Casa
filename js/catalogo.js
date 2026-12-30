@@ -605,3 +605,102 @@ export const LISTAS = [
   { id: 'mudanza', n: 'Al mudarte', i: 'package-open', p: ['Ubicar las llaves de agua, gas y luz', 'Cambiar la combinación de las cerraduras', 'Probar el disyuntor', 'Hacer revisar la instalación de gas', 'Limpiar el tanque de agua', 'Poner detectores de humo y monóxido, y matafuego', 'Buscar humedad y pérdidas antes de poner los muebles', 'Pasar los servicios a tu nombre', 'Guardar manuales y garantías', 'Cargar los elementos en esta app'] },
   { id: 'alquiler', n: 'Al recibir un alquiler', i: 'key-round', p: ['Sacar fotos y videos con fecha de cada ambiente', 'Abrir todas las canillas y tirar todas las cadenas', 'Probar cada enchufe, luz y el disyuntor', 'Encender cocina, calefón, calefactores y aire', 'Abrir y cerrar todas las ventanas, persianas y puertas', 'Buscar humedad en techos, zócalos y placares', 'Anotar los medidores de luz, gas y agua', 'Hacer un inventario del estado y que lo firmen las dos partes', 'Pedir copia de todas las llaves', 'Acordar por escrito qué arregla cada parte'] },
 ];
+
+// Cuándo parar y contratar. Va antes de los pasos. Las guías profesionales no lo llevan.
+const LLAMA = {
+  // Agua y desagües
+  'griferia.sarro': 'Después de limpiar sigue saliendo poca agua en toda la casa, o el agua sale marrón: es la cañería o el tanque.',
+  'inodoro.perdida': 'La mancha está en el piso alrededor del inodoro y no adentro: pierde la junta o el caño.',
+  'desagues.limpiar': 'Se tapan varios desagües a la vez, o vuelve el olor a cloaca aunque estén limpios.',
+  'tanque.limpiar': 'El tanque está rajado, no tiene tapa firme, o hay que subir a un lugar sin baranda. En un edificio lo hace una empresa habilitada.',
+  'lavarropas.mangueras': 'La llave de paso no cierra del todo, gira en falso o gotea: cambiarla es de plomero.',
+  'cloaca.tapas': 'La cámara está llena y no baja, la tapa se hunde al pisarla, o hay que entrar para llegar al problema.',
+  'pileta.filtro': 'El manómetro no baja después de retrolavar, o la bomba hace ruido, pierde agua o te da cosquilleo: cortá la térmica.',
+  'r-canilla': 'La llave de paso no corta el agua, el asiento está comido, o la pared se humedece: la pérdida está en el caño.',
+  'r-inodoro': 'Cambiaste el mecanismo y sigue perdiendo, la mochila está rajada, o se mueve el inodoro.',
+  'r-tapado': 'Se tapa otra vez en pocos días, se tapan varios a la vez, o ya echaste químico: avisalo antes de que alguien lo abra.',
+  'r-destapar': 'Tres intentos sin cambio, sube agua por la rejilla al tirar la cadena, o cayó algo duro.',
+  'r-cloaca': 'No cedió en media hora, volvió en pocos días, o hay que entrar a la cámara. Eso no lo hace nadie sin equipo.',
+  'r-silicona': 'Detrás hay azulejos flojos, revoque blando o la mampara se mueve: el agua ya pasó y hay que ver el fondo.',
+  // Gas
+  'cocina.quemadores': 'La llama sigue amarilla o despareja después de limpiar, o hay olor a gas: cerrá la llave, ventilá y llamá a un gasista.',
+  'caldera.purgar': 'La presión baja cada pocos días, no llega al valor del manual, o tira agua la válvula: servicio técnico.',
+  'termotanque.purgar': 'La válvula está dura o empieza a gotear, sale agua con mucho óxido, o el tanque pierde. Si es a gas y no te animás a encenderlo de nuevo, gasista.',
+  'secarropas.conducto': 'Es a gas, el conducto está aplastado dentro de la pared, o hay marcas de quemado.',
+  'r-hornalla': 'La llama es amarilla, la perilla gira en falso, no sale gas en una sola hornalla, o el olor a gas no se va.',
+  // Electricidad
+  'tablero.disyuntor': 'No salta al apretar Test, salta y no se puede volver a subir, o no tenés disyuntor. Es urgente: sin eso no estás protegido.',
+  'ventilador.limpiar': 'El soporte se mueve en el techo, el motor zumba o huele a quemado, o parpadea la luz.',
+  'zapatillas.control': 'El enchufe de la pared está caliente, flojo o marrón, o saltan las térmicas seguido: no es la zapatilla, es la instalación.',
+  'generador.probar': 'Querés conectarlo a la casa: hace falta una llave conmutadora. También si pierde combustible o arranca y se apaga.',
+  'bomba.control': 'Te da cosquilleo, salta el disyuntor, o arranca y para sin nadie usando agua.',
+  'porton.lubricar': 'La fotocélula no lo frena, el portón cae solo al destrabarlo, o hay un resorte o cable cortado. No lo uses hasta arreglarlo.',
+  'solar.limpiar': 'Hay que caminar por el techo, ves un vidrio roto o un cable pelado, o la generación no se recupera después de limpiar.',
+  'r-termica': 'Salta sin nada enchufado, hay olor a quemado, la llave está caliente, o salta el disyuntor cuando llueve.',
+  'r-toma': 'Los cables están negros, duros, son de tela o de aluminio, no hay cable de tierra, o el buscapolo marca con la general cortada.',
+  'r-termotanque': 'La térmica vuelve a saltar, el agua da cosquilleo o el tanque pierde. Tampoco cambies la resistencia si nunca comprobaste ausencia de tensión.',
+  'i-colores': 'Hay que abrir el tablero, los colores no coinciden, o ves cables de tela o aluminio.',
+  'i-zapatilla': 'Necesitás un enchufe nuevo, un circuito propio, o tus enchufes no tienen tierra.',
+  'i-pasacables': 'Es un cable de 220 V, el caño está lleno o tapado, o el buscapolo marca con la general cortada.',
+  'i-luz': 'El portalámparas está quemado, flojo o tiene tensión con la tecla apagada, o la luz sigue titilando con otra lámpara.',
+  'i-enchufe': 'El enchufe de la pared está flojo o se calienta, o el aparato pasa de 10 A: necesita su propio circuito.',
+  // Aparatos
+  'r-aire': 'Forma hielo, no enfría con los filtros limpios, o hay que tocar la unidad exterior en altura. Si te dicen «le falta gas», pedí que encuentren la fuga.',
+  'r-airenoprende': 'Salta la térmica al prenderlo, huele a quemado, o titila un código después de probar todo esto.',
+  'r-lavarropas': 'El filtro está limpio y la bomba zumba sin sacar agua, pierde por abajo, o salta el disyuntor. Pedí presupuesto antes de que lo abran.',
+  'r-heladera': 'El motor no arranca, arranca y corta cada pocos segundos, o está todo limpio y sigue sin enfriar. Comparalo con el precio de una nueva.',
+  'r-lavavajillas': 'No calienta, no desagota con el filtro limpio, o pierde agua.',
+  'i-burlete': 'Con el burlete nuevo tampoco cierra: la puerta está caída o torcida.',
+  'i-hdmi': 'Falla en todas las entradas con otro cable y otro aparato, o el conector está hundido o doblado.',
+  'i-cables': 'Un cable está pelado, aplastado o caliente, o faltan enchufes y todo termina en zapatillas: ahí va un enchufe nuevo.',
+  'i-mesh': 'Al lado del módem ya anda mal: reclamá al proveedor. Para cablear por la pared, un instalador de redes.',
+  // Techo, paredes, aberturas
+  'cubierta.inspeccion': 'El techo es de chapa, tejas o inclinado, no tiene baranda, o hay partes hundidas: se rompen al pisarlas.',
+  'cubierta.pintura': 'Ya hay filtraciones, el agua queda estancada o el revoque de abajo se cae: primero hay que arreglar la causa. Tampoco si hay que trabajar al borde.',
+  'canaletas.limpiar': 'Es más alto que una planta, hay cables cerca, o la canaleta está desprendida.',
+  'termosolar.limpiar': 'Hay que subir a un techo sin baranda, un tubo está roto o pierde agua caliente.',
+  'fachada.revisar': 'La grieta es diagonal, crece o entra una moneda, se desprende revoque en altura, o asoma hierro oxidado.',
+  'deck.proteger': 'La madera se hunde al pinchar con un destornillador, o se mueve la estructura: hay que cambiar tablas o apoyos.',
+  'persianas.revisar': 'Se cortó la cinta o se salió del eje: el rollo cae de golpe y pesa mucho.',
+  'r-humedad': 'Las pruebas no cierran, la pared está blanda, o la mancha crece todos los días: puede ser un caño roto.',
+  'r-condensacion': 'El moho cubre más de un metro cuadrado, vuelve en semanas aunque ventiles, o alguien en casa tiene asma. Si hay una estufa a gas en ese ambiente, que la revise un gasista.',
+  'r-puerta': 'El marco está fuera de escuadra o la pared tiene grietas en las esquinas de la puerta: se está moviendo la casa, no la puerta.',
+  'r-alacena': 'El mueble se despega de la pared, el lateral está hinchado por agua, o la bisagra arrancó un pedazo grande.',
+  // Auto
+  'auto.bateria': 'Está hinchada o pierde líquido, tiene menos de 12,2 V después de cargarla, o se descarga en un par de días.',
+  'r-auto': 'No arranca con el puente, se vuelve a apagar al sacar los cables, o el tablero queda con luces de alerta.',
+  // Jardín
+  'jardin.fertilizar': 'No sabés qué le falta: un análisis de suelo sale menos que fertilizar a ciegas.',
+  'jardin.resembrar': 'El mismo lugar se pela todos los años: suele ser drenaje, sombra o plaga del suelo.',
+  'frutales.poda': 'Necesitás subirte al árbol o usar motosierra, o hace años que no se poda: conviene repartirlo en varios inviernos.',
+  'frutales.citricos': 'Hay ramas gruesas secas, goma en el tronco, o el árbol se seca de un solo lado.',
+  'frutales.curar': 'Hay que pulverizar por arriba de tu cabeza, cerca de vecinos, mascotas o colmenas, o el problema sigue después de tratar.',
+  'rosales.poda': 'Los tallos están negros desde la base o la planta se afloja: puede ser raíz podrida.',
+  'arbustos.cerco': 'Pasa de dos metros y necesitás escalera con máquina, o hay cables adentro.',
+  'arbustos.primavera': 'Hay que cortar ramas más gruesas que tu muñeca, o el arbusto toca cables.',
+  'arbustos.verano': 'La planta no brota en primavera, o los tallos están huecos y negros hasta abajo.',
+  'arboles.plantar': 'El árbol pesa más de lo que levantan dos personas, o hay caños o cables enterrados donde vas a cavar.',
+  'trepadoras.poda': 'Hay que trabajar arriba de una escalera alta o la pared se desgrana al sacarla.',
+  'trepadoras.control': 'Toca cables, levantó tejas o se metió en una grieta: al sacarla puede entrar agua.',
+  'r-amarilla': 'Se secan varias plantas juntas en pocas semanas, o es un árbol: consultá en un vivero o a un ingeniero agrónomo.',
+  'r-plaga': 'Vuelve después de tres tratamientos, o el tronco tiene agujeros y aserrín.',
+  'r-cesped': 'Se levanta en grandes placas o la mancha avanza cada semana.',
+};
+for (const x of TIPOS) for (const g of x.t) g.llama ||= LLAMA[`${x.id}.${g.id}`] || '';
+for (const r of REPARACIONES) r.llama ||= LLAMA[r.id] || '';
+
+// A quién llamar por cada cosa. Vale para un elemento entero o para una guía puntual, que manda.
+export const OFICIOS = { plomero: 'Plomero', gasista: 'Gasista', electricista: 'Electricista', albanil: 'Albañil', tecnico: 'Técnico de electrodomésticos', carpintero: 'Carpintero', pintor: 'Pintor', jardinero: 'Jardinero', mecanico: 'Mecánico', otro: 'Otros' };
+const HACE = {
+  plomero: 'tanque griferia inodoro desagues silicona filtroagua termosolar ablandador pileta bomba cloaca septica termotanque lavarropas.mangueras r-canilla r-inodoro r-tapado r-destapar r-cloaca r-silicona',
+  gasista: 'cocina calefactor calefon caldera hogar pellet r-piloto r-hornalla',
+  electricista: 'solar tablero ventilador alarma zapatillas smart generador porton detector r-termica r-toma r-termotanque i-colores i-zapatilla i-pasacables i-luz i-enchufe i-tecla i-mesh i-cables i-hdmi wifi',
+  albanil: 'cubierta canaletas fachada paredes parrilla r-humedad r-condensacion r-cimientos r-cemento',
+  tecnico: 'heladera campana lavavajillas aire lavarropas secarropas freezer microondas cafetera aspiradora r-aire r-airenoprende r-lavarropas r-heladera r-lavavajillas i-burlete',
+  carpintero: 'ventanas persianas puertas pisomadera deck r-puerta r-alacena r-mesa r-ruido',
+  pintor: 'r-agujero',
+  jardinero: 'jardin frutales rosales arbustos arboles trepadoras macetas interior huerta r-amarilla r-plaga r-cesped',
+  mecanico: 'auto r-auto',
+};
+const QUIEN = Object.fromEntries(Object.entries(HACE).flatMap(([o, l]) => l.split(' ').map(x => [x, o])));
+export const oficio = clave => QUIEN[clave] || QUIEN[String(clave).split('.')[0]] || 'otro';

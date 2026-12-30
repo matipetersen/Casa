@@ -373,7 +373,7 @@ const FICHAS = {
       <h3>Copia de tus datos</h3><p class="nota">${soloAca() ? 'Tus datos están solo en este dispositivo. Guardá una copia cada tanto.' : 'Sirve de respaldo y para pasar tu casa a otro dispositivo.'}</p>
       <div class="acciones"><button class="btn sec" data-a="copiardatos">${ico('copy')}Copiar mis datos</button></div>
       <details><summary>Traer una copia</summary><form data-f="restaurar"><div class="campos"><label class="todo" for="rd">Pegá acá los datos copiados<textarea id="rd" rows="4" required></textarea></label></div><button class="btn sec">Traer</button></form></details>
-      <p class="nota"><a href="privacidad.html">Privacidad</a></p>`;
+      ${usuario() ? '<p class="nota"><a href="privacidad.html">Privacidad</a></p>' : ''}`;
   },
 };
 

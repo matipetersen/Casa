@@ -206,3 +206,21 @@ export function comparar(os) {
       : 'El más bajo conviene solo si incluye lo mismo que los demás.';
   return { filas, nota };
 }
+
+// Consumo de luz por aparato. fac: { total, kwh, meses } de la última factura; sin ella, solo kWh.
+export function consumo(lista, fac = {}) {
+  const precio = fac.total > 0 && fac.kwh > 0 ? fac.total / fac.kwh : 0, mes = fac.kwh > 0 ? fac.kwh / (fac.meses || 1) : 0;
+  const filas = lista.map(a => ({ a, kwh: a.w * a.h * a.d / 1000 })).sort((x, y) => y.kwh - x.kwh), suma = filas.reduce((s, f) => s + f.kwh, 0);
+  for (const f of filas) { f.plata = f.kwh * precio; f.hora = a1(f.a) * precio; f.pct = mes || suma ? Math.round(f.kwh / (mes || suma) * 100) : 0; }
+  return { filas, suma, precio, mes };
+}
+const a1 = a => a.w * a.d / 1000; // kWh por mes de una hora diaria
+
+// Textos de alquiler, para copiar y mandar.
+export const aviso = o => `Hola${o.a ? ` ${o.a}` : ''}. Te escribo por ${o.dir ? `el alquiler de ${o.dir}` : 'la casa que alquilo'}.\n\n${o.que}${o.desde ? `\nPasa desde el ${o.desde}.` : ''}${o.urge ? '\nEs urgente porque puede haber riesgo o empeorar el daño.' : ''}\n\nTe mando fotos. ${o.urge ? '¿Lo resolvés hoy, o me autorizás a llamar a alguien y que quede a tu cargo?' : '¿Cuándo pueden venir a verlo y arreglarlo?'} Contestame por acá, así queda por escrito.`;
+export function acta(cual, o, ambientes, antes) {
+  const l = [`ACTA DE ${cual === 'salida' ? 'DEVOLUCIÓN' : 'ENTREGA'} DE VIVIENDA`, '', `Dirección: ${o.dir || '________'}`, `Fecha: ${o.fecha || '________'}`, `Entrega: ${(cual === 'salida' ? o.inq : o.due) || '________'}`, `Recibe: ${(cual === 'salida' ? o.due : o.inq) || '________'}`, '', 'ESTADO'];
+  for (const a of ambientes) { l.push(`- ${a.n}: ${o['amb-' + a.id] || 'sin observaciones'}`); if (antes?.['amb-' + a.id]) l.push(`  Al entrar: ${antes['amb-' + a.id]}`); }
+  l.push('', `Medidores: luz ${o.luz || '____'}, gas ${o.gas || '____'}, agua ${o.agua || '____'}`, `Llaves entregadas: ${o.llaves || '____'}`, '', 'Se adjuntan fotos y videos de la fecha.', '', 'Firma y aclaración de quien entrega: ________________', 'Firma y aclaración de quien recibe: ________________');
+  return l.join('\n');
+}

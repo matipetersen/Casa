@@ -310,3 +310,11 @@ summary small { color: var(--gris); font-weight: 400; }
 .ya + .ojo { margin-top: 20px; }
 .urg { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0 12px; }
 .urg .link { min-height: 40px; }
+
+/* Consumo y alquiler */
+.gasto .abre i { display: block; height: 6px; margin-top: 6px; background: var(--azul); border-radius: 3px; }
+.band > h2 { margin-top: 36px; }
+.gasto + p { margin-top: 16px; }
+.band > .hacer { margin-top: 36px; }
+.mensaje { white-space: pre-line; padding: 14px 16px; background: var(--azul2); border-radius: 6px; margin-bottom: 14px; overflow-wrap: anywhere; }
+aside a, .bajada a, .ley a { color: var(--azul); }

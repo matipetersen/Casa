@@ -1,4 +1,4 @@
-import { TIPOS, TIPO, USOS, PLANTILLA, propios, posibles, DIFICULTAD, REPARACIONES, LISTAS, COMUNES, revisor, OFICIOS, oficio, TEMAS } from './catalogo.js';
+import { TIPOS, TIPO, USOS, PLANTILLA, propios, posibles, DIFICULTAD, REPARACIONES, LISTAS, COMUNES, revisor, OFICIOS, oficio, TEMAS, APARATOS } from './catalogo.js';
 import { ico } from './iconos.js';
 import * as P from './plan.js';
 import { S, abrir, poner, sacar, nuevoId, soloAca, respaldo, restaurar, usuario, cerrarSesion, borrarCuenta, sinGuardar } from './store.js';
@@ -97,7 +97,7 @@ const VISTAS = {
       <div class="band dos"><div>${avisoNuevo()}${cuerpo}${S.items.length < 9 && !semana ? '<p class="aviso"><span>¿Falta algo? Mascotas, jardín, auto y 60 cosas más tienen su guía.</span><a class="btn sec" href="#agregar">Agregar</a></p>' : ''}</div><aside>
         <section><h2>En una emergencia</h2><p class="urg">${TEMAS[0].g.map(id => `<button class="link" data-a="reparacion" data-v="${id}">${REPARACIONES.find(r => r.id === id).titulo}</button>`).join('')}</p><dl>${CORTES.map(([k, n]) => `<dt>${n}</dt><dd>${c[k] ? esc(c[k]) : '<button class="link" data-a="casa">Anotar dónde está</button>'}</dd>`).join('')}
         ${GREMIOS.filter(([k]) => c[k]).map(([k, n]) => `<dt>${n}</dt><dd>${esc(c[k])}</dd>`).join('')}</dl></section>
-        <section><h2>Este año</h2><dl><dt>Hechas</dt><dd>${plural(anio.length, 'tarea', 'tareas')}</dd><dt>Gastado</dt><dd>${plata(gasto)}</dd><dt>Ahorrado por hacerlo vos</dt><dd>${anio.some(l => l.presu) ? plata(anio.reduce((s, l) => s + ahorro(l), 0)) : 'Anotá cuánto te cobraban al registrar una tarea'}</dd></dl></section>
+        <section><h2>Este año</h2><dl><dt>Hechas</dt><dd>${plural(anio.length, 'tarea', 'tareas')}</dd><dt>Gastado</dt><dd>${plata(gasto)}</dd><dt>Ahorrado por hacerlo vos</dt><dd>${anio.some(l => l.presu) ? plata(anio.reduce((s, l) => s + ahorro(l), 0)) : 'Anotá cuánto te cobraban al registrar una tarea'}</dd></dl><p><a href="#consumo">Ver en qué se te va la luz</a></p></section>
       </aside></div>`;
   },
 
@@ -230,6 +230,27 @@ const VISTAS = {
       ${casa().pais === 'ar' ? '<p class="nota ley">En Argentina, la ley 24.240 obliga a quien repara a darte un presupuesto por escrito antes de empezar. Pedilo siempre, aunque sea por mensaje.</p>' : ''}</div>`;
   },
 
+  consumo() {
+    const c = casa(), l = c.consumo || [], r = P.consumo(l, c.factura), n = v => Math.round(v).toLocaleString('es-AR'), f = c.factura || {}, tope = r.filas[0], g = tope && APARATOS.find(a => a[0] === tope.a.n)?.[4];
+    return `<div class="band">${pestReparar('consumo')}<h1>En qué se te va la luz</h1><p class="bajada">Tocá lo que tenés y después corregí las horas. Los consumos son típicos: el tuyo figura en la etiqueta.</p>
+      ${l.length ? `<h2>Por mes</h2><ul class="mats gasto">${r.filas.map(x => `<li><button class="abre" data-a="editaraparato" data-v="${esc(x.a.id)}"><b>${esc(x.a.n)}: ${r.precio ? plata(x.plata) : `${n(x.kwh)} kWh`}</b><span>${r.precio ? `${n(x.kwh)} kWh, ` : ''}${x.pct} % ${r.mes ? 'de tu factura' : 'de lo cargado'}. ${String(x.a.h).replace('.', ',')} h por día, ${x.a.d} días</span><i style="width:${Math.min(100, x.pct)}%"></i></button></li>`).join('')}</ul>
+      <p>${r.mes ? r.suma > r.mes * 1.1 ? `<b>Suma ${n(r.suma)} kWh y tu factura dice ${n(r.mes)} por mes.</b> Hay horas de más: corregilas.` : `Suma ${n(r.suma)} de los ${n(r.mes)} kWh por mes de tu factura.${r.suma < r.mes * .7 ? ' Falta cargar algo, o hay una fuga: mirá la guía de la factura cara.' : ''}` : `Suma ${n(r.suma)} kWh por mes.`}</p>
+      ${g ? `<p class="aviso"><span>Lo que más gasta es <b>${esc(tope.a.n.toLowerCase())}</b>.${r.precio ? ` Una hora menos por día son ${plata(tope.hora)} por mes.` : ''}</span><button class="btn sec" data-a="reparacion" data-v="${g}">Cómo bajarlo</button></p>` : ''}<h2>Agregar otro</h2>` : ''}
+      <div class="atajos">${APARATOS.filter(a => !l.some(x => x.n === a[0])).map(a => `<button class="pieza" data-a="aparato" data-v="${a[0]}">${ico('plus')}${a[0]}</button>`).join('')}<button class="pieza" data-a="aparato" data-v="">${ico('plus')}Otro</button></div>
+      <form class="hacer" data-f="factura"><h2>Tu última factura</h2><p class="nota">Con esto se calcula en pesos, con impuestos incluidos.</p><div class="campos">
+        <label for="ft">Total ($)<input id="ft" type="number" min="0" step="any" inputmode="decimal" value="${f.total || ''}"></label><label for="fk">kWh consumidos<input id="fk" type="number" min="0" step="any" inputmode="decimal" value="${f.kwh || ''}"></label>
+        <label for="fm">Cuántos meses cobra<select id="fm">${[1, 2, 3].map(k => `<option${k === (f.meses || 1) ? ' selected' : ''}>${k}</option>`).join('')}</select></label></div><button class="btn">Guardar</button></form>
+      <h2>Cómo gastar menos</h2><ul class="fallas">${fallas(deTema('Gastar menos'))}</ul></div>`;
+  },
+
+  alquiler() {
+    const a = casa().acta || {}, caja = (k, n, p) => `<li><button class="abre" data-a="acta" data-v="${k}"><b>${n}</b><span>${a[k] ? `Guardada${a[k].fecha ? `, ${corta(a[k].fecha)}` : ''}` : p}</span></button></li>`;
+    return `<div class="band">${pestReparar('alquiler')}<h1>Alquiler sin vueltas</h1><p class="bajada">Lo que no queda escrito, después se discute. Acá armás los papeles y ves qué le toca a cada uno.</p>
+      <h2>Papeles</h2><ul class="mats">${caja('entrada', 'Acta de entrada', 'El estado de la casa cuando la recibís')}${caja('salida', 'Acta de salida', 'Para devolver las llaves y pedir el depósito')}<li><button class="abre" data-a="avisodueno"><b>Pedir un arreglo al dueño</b><span>Arma el mensaje para mandar</span></button></li></ul>
+      <h2>Guías</h2>${casa().pais === 'ar' ? '' : '<p class="nota">Están escritas para Argentina. En tu país las reglas pueden ser otras.</p>'}<ul class="fallas">${fallas(deTema('Alquiler'))}</ul>
+      <p class="nota ley">También hay una lista para recibir y otra para dejar un alquiler en <a href="#listas">Plan, Listas</a>.</p></div>`;
+  },
+
   compras() {
     const falta = S.compras.filter(c => !c.ok), ya = S.compras.filter(c => c.ok), [tienda, url] = pais()[1];
     const f = c => `<li><button class="hecho${c.ok ? ' si' : ''}" data-a="comprado" data-v="${esc(c.id)}" aria-pressed="${!!c.ok}" aria-label="Comprado: ${esc(c.n)}">${ico('check')}</button>
@@ -246,16 +267,17 @@ const VISTAS = {
 };
 
 const historia = l => `<li><span>${esc(l.titulo)}<small>${[corta(l.fecha), l.km ? `${l.km.toLocaleString('es-AR')} km` : '', l.costo ? `Costó ${plata(l.costo)}` : '', ahorro(l) > 0 ? `Ahorraste ${plata(ahorro(l))}` : '', l.nota].filter(Boolean).map(esc).join(' · ')}</small></span><button class="solo" data-a="borrarlog" data-v="${esc(l.id)}" aria-label="Borrar registro">${ico('x')}</button></li>`;
-const pestReparar = v => `<nav class="pestanas scroll" aria-label="Reparar">${[['reparar', 'Guías'], ['pendientes', `Pendientes${S.arreglos.length ? ` (${S.arreglos.length})` : ''}`], ['presupuestos', 'Presupuestos']].map(([k, n]) => `<a href="#${k}"${k === v ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
+const pestReparar = v => `<nav class="pestanas scroll" aria-label="Reparar">${[['reparar', 'Guías'], ['pendientes', `Pendientes${S.arreglos.length ? ` (${S.arreglos.length})` : ''}`], ['presupuestos', 'Presupuestos'], ['consumo', 'Consumo'], ['alquiler', 'Alquiler']].map(([k, n]) => `<a href="#${k}"${k === v ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
 const opOficio = sel => Object.entries(OFICIOS).map(([k, n]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${n}</option>`).join('');
 const urgente = a => !!REPARACIONES.find(r => r.id === a.guia)?.urge;
 const telefono = s => { const n = /\+?\d[\d\s().-]{5,}\d/.exec(s || ''); return n ? n[0].replace(/[^\d+]/g, '') : ''; };
 // Lo profesional que ya está en el plan para ese oficio y todavía no se anotó.
 const visita = o => tareas().filter(t => t.dif === 4 && P.dias(P.hoy(), t.prox) <= 90 && oficio(`${t.item.tipo}.${t.id}`) === o && !S.arreglos.some(a => a.tarea === `${t.item.id}|${t.id}`));
+const deTema = n => TEMAS.find(x => x.n === n).g.map(id => REPARACIONES.find(y => y.id === id));
 let tema = -1; // el que está abierto, para volver a él
-const fallas = r => r.map(x => `<li><button data-a="reparacion" data-v="${x.id}">${ico(x.i)}<span><b>${x.titulo}</b>${esUrgencia(x.id) ? '' : nivel(x.dif)}</span></button></li>`).join('');
+const fallas = r => r.map(x => `<li><button data-a="reparacion" data-v="${x.id}">${ico(x.i)}<span><b>${x.titulo}</b>${esUrgencia(x.id) || x.info ? '' : nivel(x.dif)}</span></button></li>`).join('');
 
-const sinRevisar = clave => { const q = revisor(clave); return q.length ? `<p class="aviso"><span>Guía general, todavía sin revisar por ${q.map(x => `un ${x}`).join(' ni ')} matriculado. Ante la duda, no sigas.</span></p>` : ''; };
+const sinRevisar = clave => { const q = revisor(clave); return q.length ? `<p class="aviso"><span>Guía general, todavía sin revisar por ${q.map(x => `un ${x}`).join(' ni ')} matriculado. Ante la duda, ${q[0] === 'abogado' ? 'consultá' : 'no sigas'}.</span></p>` : ''; };
 const opAmb = id => (amb(id) ? '' : '<option value="" selected>Elegir</option>') + ambientes().map(a => `<option value="${esc(a.id)}"${a.id === id ? ' selected' : ''}>${esc(a.n)}</option>`).join('');
 const sueltos = () => S.items.filter(i => !amb(i.amb));
 function piezaMia(i) {
@@ -313,10 +335,11 @@ function pintar() {
   leerRuta();
   const f = document.activeElement, id = main.contains(f) && f.id, pos = id && [f.selectionStart, f.selectionEnd], sx = $('.cinta')?.scrollLeft;
   main.innerHTML = VISTAS[vista]();
+  const pest = $('.pestanas [aria-current]'); if (pest) pest.parentNode.scrollLeft = pest.offsetLeft - pest.parentNode.offsetLeft - 60;
   if (sx) $('.cinta') && ($('.cinta').scrollLeft = sx);
   if (id) { const e = document.getElementById(id); e?.focus({ preventScroll: true }); try { pos[0] != null && e.setSelectionRange(...pos); } catch { /* select, file */ } }
   const n = S.compras.filter(c => !c.ok).length;
-  $('#nav').innerHTML = NAV.map(([k, t, i]) => `<a href="#${k}"${k === vista || (k === 'casa' && ['agregar', 'ambientes', 'ambiente', 'inicio'].includes(vista)) || (k === 'plan' && ['vencimientos', 'listas'].includes(vista)) || (k === 'reparar' && ['pendientes', 'presupuestos'].includes(vista)) ? ' aria-current="page"' : ''}>${ico(i)}<span>${t}</span>${k === 'compras' && n ? `<em aria-label="${n} pendientes">${n}</em>` : ''}</a>`).join('');
+  $('#nav').innerHTML = NAV.map(([k, t, i]) => `<a href="#${k}"${k === vista || (k === 'casa' && ['agregar', 'ambientes', 'ambiente', 'inicio'].includes(vista)) || (k === 'plan' && ['vencimientos', 'listas'].includes(vista)) || (k === 'reparar' && ['pendientes', 'presupuestos', 'consumo', 'alquiler'].includes(vista)) ? ' aria-current="page"' : ''}>${ico(i)}<span>${t}</span>${k === 'compras' && n ? `<em aria-label="${n} pendientes">${n}</em>` : ''}</a>`).join('');
 }
 
 function avisar(msg, deshacer) {
@@ -350,6 +373,17 @@ function cuenta() {
       : `<b>Haciéndolo vos te ahorrás ${plata(r.ahorro)}.</b> ${r.hora ? `Lleva cerca de ${dura(+d.dataset.min)}: ${plata(r.hora)} por cada hora tuya.` : ''}${d.dataset.dif === '3' ? ' Ojo: es difícil, y si sale mal lo pagás dos veces.' : ''}`;
 }
 
+const wa = t => 'https://wa.me/?text=' + encodeURIComponent(t);
+const copiarTexto = (t, ok) => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => avisar(ok), () => avisar('El navegador no deja copiar desde acá.'));
+const textoAviso = () => P.aviso({ que: val('ad-que') || '…', a: val('ad-a'), desde: val('ad-desde') && corta(val('ad-desde')), dir: val('ad-dir'), urge: $('#ad-urge').checked });
+function verAviso() { const t = textoAviso(); $('#ad-msg').textContent = t; $('#ad-wa').href = wa(t); }
+const leerActa = () => Object.fromEntries([...dlg.querySelectorAll('[data-acta]')].map(e => [e.dataset.acta, e.value.trim()]));
+const textoActa = v => { const o = leerActa(); return P.acta(v, { ...o, fecha: o.fecha.split('-').reverse().join('/') }, ambientes(), v === 'salida' ? casa().acta?.entrada : null); };
+function guardarActa(v) { const c = casa(); poner('casa', { ...c, acta: { ...c.acta, [v]: leerActa() } }); }
+function verAparato() {
+  const a = { w: +val('gw'), h: +val('gh'), d: +val('gd') }, r = P.consumo([a], casa().factura), f = r.filas[0];
+  $('#gr').innerHTML = `<b>${Math.round(f.kwh)} kWh por mes${r.precio ? `, ${plata(f.plata)}` : ''}.</b>${r.precio && a.h > 1 ? ` Una hora menos por día te ahorra ${plata(f.hora)}.` : ''}`;
+}
 function leerOferta() {
   const o = { ok: [...dlg.querySelectorAll('[data-ok]:checked')].map(x => x.dataset.ok) };
   for (const k of ['trabajo', 'quien', 'oficio', 'modo']) o[k] = val('p-' + k);
@@ -374,14 +408,16 @@ const urgencia = r => `<ol class="ya">${r.pasos.map(p => `<li>${esc(p)}</li>`).j
     ${revisor(r.id).length ? `<p class="nota">Guía general, todavía sin revisar por un ${revisor(r.id)[0]} matriculado.</p>` : ''}`;
 function guia(t, para, clave = '', tarea = '') {
   const comp = (n, cant) => material(n, cant, para);
-  return `<p class="datos">${nivel(t.dif)}${t.min ? `<span>${ico('clock')}${dura(t.min)}</span>` : ''}${t.cada ? `<span>${ico('calendar-days')}${P.textoCada(t.cada)}${t.km ? ` o ${t.km.toLocaleString('es-AR')} km` : ''}${t.temp ? ', solo en temporada' : ''}</span>` : ''}</p>
-    ${t.tabla ? '' : `<p class="conviene">${CONVIENE[t.dif]}</p>`}
-    ${decidir(t, clave, tarea)}
+  const ayuda = t.llama ? `<h3>${t.info ? 'Cuándo pedir ayuda' : 'Cuándo parar y llamar a alguien'}</h3><p>${esc(t.llama)}</p>` : '';
+  return `${t.info ? '' : `<p class="datos">${nivel(t.dif)}${t.min ? `<span>${ico('clock')}${dura(t.min)}</span>` : ''}${t.cada ? `<span>${ico('calendar-days')}${P.textoCada(t.cada)}${t.km ? ` o ${t.km.toLocaleString('es-AR')} km` : ''}${t.temp ? ', solo en temporada' : ''}</span>` : ''}</p>`}
+    ${t.tabla || t.info ? '' : `<p class="conviene">${CONVIENE[t.dif]}</p>`}
+    ${t.info ? '' : decidir(t, clave, tarea)}
     ${t.ia ? '<p class="nota">Esta guía la generó Claude a partir de lo que contaste. Puede equivocarse: ante la duda, consultá a un técnico.</p>' : ''}
     ${t.porque ? `<p>${esc(t.porque)}</p>` : ''}${t.ojo ? `<p class="ojo">${ico('triangle-alert')}<span>${esc(t.ojo)}</span></p>` : ''}
-    ${t.llama ? `<h3>Cuándo parar y llamar a alguien</h3><p>${esc(t.llama)}</p>` : ''}
+    ${t.info ? '' : ayuda}
     ${t.tabla ? `<dl class="tabla">${t.tabla.map(([n, x, c]) => `<div><dt>${c ? `<i style="background:${c}"></i>` : ''}${esc(n)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>` : ''}
-    ${t.pasos.length ? `<h3>${t.dif === 4 ? 'Qué pedir y qué mirar' : 'Cómo se hace'}</h3><ol>${t.pasos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}
+    ${t.pasos.length ? `<h3>${t.dif === 4 ? 'Qué pedir y qué mirar' : t.info ? 'Paso a paso' : 'Cómo se hace'}</h3><ol>${t.pasos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}
+    ${t.info ? ayuda : ''}
     ${t.mat.length ? `<h3>Materiales</h3><ul class="mats">${t.mat.map(m => comp(...m)).join('')}</ul>` : ''}
     ${t.h.length ? `<h3>Herramientas</h3><ul class="mats">${t.h.map(h => comp(h, '')).join('')}</ul>` : ''}`;
 }
@@ -414,7 +450,7 @@ const FICHAS = {
         <label for="ap">Próxima vez<input id="ap" type="date" required value="${t.prox || P.hoy()}"></label></div>
         <label class="check" for="ao"><input id="ao" type="checkbox"${t.on ? ' checked' : ''}>Incluir en el plan</label><button class="btn sec">Guardar cambios</button></form></details>`;
   },
-  reparacion(v) { const r = REPARACIONES.find(x => x.id === v); return r && esUrgencia(v) ? cab(r.titulo) + urgencia(r) : r ? cab(r.titulo) + sinRevisar(r.id) + guia(r, 'Reparación', r.id) + registrar('reparada', r.titulo) : ''; },
+  reparacion(v) { const r = REPARACIONES.find(x => x.id === v); return r && esUrgencia(v) ? cab(r.titulo) + urgencia(r) : r ? cab(r.titulo) + sinRevisar(r.id) + guia(r, 'Reparación', r.id) + (r.info ? '' : registrar('reparada', r.titulo)) : ''; },
   guiaia() { return guiaIA ? cab(guiaIA.titulo) + guia(guiaIA, 'Reparación') + registrar('reparada', guiaIA.titulo) : ''; },
   arreglo(v) {
     const a = S.arreglos.find(x => x.id === v); if (!a) return '';
@@ -441,6 +477,28 @@ const FICHAS = {
         return `<fieldset class="deplan" data-plan="${esc(k)}"><legend class="oculto">${q}</legend><label class="check"><input type="checkbox" data-c="on"${t.on ? ' checked' : ''}>${q}</label>
           <div class="campos"${t.on ? '' : ' hidden'}><label>Cada<input type="number" min="1" max="600" required data-c="n" value="${p.n}"></label><label>Unidad<select data-c="u">${opU(p.u)}</select></label><label>Próxima vez<input type="date" required data-c="prox" value="${t.prox}"></label></div></fieldset>`; }).join('')}</details>`; }).join('')}
       <div class="acciones"><a class="btn sec" href="#agregar" data-cierra>${ico('plus')}Agregar elementos</a></div>`;
+  },
+  editaraparato(v) {
+    const a = (casa().consumo || []).find(x => x.id === v); if (!a) return '';
+    return cab(a.n) + `<form class="gasta" data-f="editaraparato" data-v="${esc(v)}"><div class="campos"><label class="todo" for="gn1">Nombre<input id="gn1" required maxlength="60" value="${esc(a.n)}"></label>
+      <label for="gw">Potencia (watts)<input id="gw" type="number" required min="1" max="20000" step="any" inputmode="decimal" value="${a.w}"></label><label for="gh">Horas por día<input id="gh" type="number" required min="0" max="24" step="any" inputmode="decimal" value="${a.h}"></label><label for="gd">Días por mes<input id="gd" type="number" required min="0" max="31" value="${a.d}"></label></div>
+      <p class="nota">Media hora es 0,5. Heladera y freezer: dividí los kWh por año de la etiqueta por 8,76 y te da los watts.</p><p id="gr" role="status"></p>
+      <div class="acciones"><button class="btn">Guardar</button><button type="button" class="btn sec rojo" data-a="borraraparato" data-v="${esc(v)}">${ico('trash-2')}Quitar</button></div></form>`;
+  },
+  acta(v) {
+    const c = casa(), o = c.acta?.[v] || {}, otra = v === 'salida' ? c.acta?.entrada : null, x = { dir: otra?.dir, due: otra?.due, inq: otra?.inq, fecha: P.hoy(), ...o };
+    const campo = (k, n, ph = '', t = 'text') => `<label for="ac-${k}">${n}<input id="ac-${k}" data-acta="${k}" type="${t}" maxlength="120" placeholder="${ph}" value="${esc(x[k])}"></label>`;
+    return cab(v === 'salida' ? 'Acta de salida' : 'Acta de entrada', 'Se guarda sola mientras escribís') + `<form class="acta" data-f="nada" data-v="${v}"><div class="campos"><label class="todo" for="ac-dir">Dirección<input id="ac-dir" data-acta="dir" maxlength="120" value="${esc(x.dir)}"></label>${campo('due', 'Dueño o inmobiliaria')}${campo('inq', 'Inquilino')}${campo('fecha', 'Fecha', '', 'date')}</div>
+      <h3>Estado de cada ambiente</h3><p class="nota">Recorré paredes, piso, techo, ventanas, luces, enchufes y canillas. Anotá lo que esté mal.</p><div class="campos">${ambientes().map(a => `<label class="todo" for="ac-amb-${esc(a.id)}">${esc(a.n)}<textarea id="ac-amb-${esc(a.id)}" data-acta="amb-${esc(a.id)}" rows="2" maxlength="600" placeholder="Ej.: mancha de humedad en el rincón, persiana trabada">${esc(x['amb-' + a.id])}</textarea>${otra?.['amb-' + a.id] ? `<small>Al entrar: ${esc(otra['amb-' + a.id])}</small>` : ''}</label>`).join('')}</div>
+      <h3>Medidores y llaves</h3><div class="campos">${campo('luz', 'Luz')}${campo('gas', 'Gas')}${campo('agua', 'Agua')}${campo('llaves', 'Llaves', 'Ej.: 2 juegos')}</div>
+      <div class="acciones"><button type="button" class="btn" data-a="copiaracta" data-v="${v}">${ico('copy')}Copiar el acta</button><a class="btn sec" id="ac-wa" target="_blank" rel="noopener">${ico('message-circle')}WhatsApp</a></div><p class="nota">Pegala en un documento para imprimir y firmar, o mandala y pedí que contesten que están de acuerdo. Las fotos van aparte.</p></form>`;
+  },
+  avisodueno() {
+    const d = casa().acta?.entrada || {};
+    return cab('Pedir un arreglo al dueño') + `<form class="avisodue" data-f="nada"><div class="campos"><label class="todo" for="ad-que">Qué pasa<textarea id="ad-que" rows="3" maxlength="600" placeholder="Ej.: el calefón se apaga solo y no hay agua caliente"></textarea></label>
+      <label for="ad-a">A quién<input id="ad-a" maxlength="60" value="${esc(d.due)}"></label><label for="ad-desde">Desde cuándo<input id="ad-desde" type="date" max="${P.hoy()}"></label><label class="todo" for="ad-dir">Dirección<input id="ad-dir" maxlength="120" value="${esc(d.dir)}"></label></div>
+      <label class="check" for="ad-urge"><input id="ad-urge" type="checkbox">Es urgente: hay riesgo o el daño crece</label>
+      <h3>Mensaje</h3><p id="ad-msg" class="mensaje"></p><div class="acciones"><a class="btn" id="ad-wa" target="_blank" rel="noopener">${ico('message-circle')}Mandar por WhatsApp</a><button type="button" class="btn sec" data-a="copiaraviso">${ico('copy')}Copiar</button></div></form>`;
   },
   oferta(v) {
     const [id, trab, of] = v.split('|'), o = S.presus.find(x => x.id === id) || { trabajo: trab || '', oficio: of || 'otro', modo: 's', ok: [] };
@@ -558,6 +616,16 @@ const ACCION = {
   hecho: v => completar(v, P.hoy()),
   semana: v => { semana = semana === v ? '' : v; pintar(); },
   modificar: () => mostrar('modificar'),
+  aparato(n) {
+    const a = APARATOS.find(x => x[0] === n) || ['Otro aparato', 100, 1, 30], c = casa(), x = { id: nuevoId(), n: a[0], w: a[1], h: a[2], d: a[3] };
+    poner('casa', { ...c, consumo: [...(c.consumo || []), x] }); if (!n) ACCION.editaraparato(x.id);
+  },
+  editaraparato(v) { mostrar('editaraparato', v); verAparato(); },
+  borraraparato(v) { const c = casa(); dlg.close(); poner('casa', { ...c, consumo: c.consumo.filter(x => x.id !== v) }); avisar('Quitado.', () => poner('casa', { ...casa(), consumo: c.consumo })); },
+  acta(v) { mostrar('acta', v); $('#ac-wa').href = wa(textoActa(v)); },
+  copiaracta(v) { guardarActa(v); copiarTexto(textoActa(v), 'Acta copiada.'); },
+  avisodueno() { mostrar('avisodueno'); verAviso(); },
+  copiaraviso: () => copiarTexto(textoAviso(), 'Mensaje copiado.'),
   reacomodar(v) {
     const l = cambios(!!v), volver = aplicar(l), ult = l.reduce((m, x) => (x.prox > m ? x.prox : m), '');
     dlg.close(); avisar(`${l.length === 1 ? 'Cambió 1 tarea' : `Cambiaron ${l.length} tareas`}. La última quedó para el ${corta(ult)}.`, volver);
@@ -699,6 +767,9 @@ const FORM = {
     texto.gn = ''; $('#gn').value = ''; poner('arreglos', a); avisar(`Anotado en ${OFICIOS[o]}.`, () => sacar('arreglos', a.id));
   },
   oferta(v) { const o = { ...leerOferta(), id: v || nuevoId() }; poner('presus', o); dlg.close(); if (vista !== 'presupuestos') ir('presupuestos'); avisar('Presupuesto guardado.'); },
+  nada() {},
+  factura() { poner('casa', { ...casa(), factura: { total: +val('ft') || 0, kwh: +val('fk') || 0, meses: +val('fm') } }); avisar('Guardado.'); },
+  editaraparato(v) { const c = casa(), n = { n: val('gn1'), w: +val('gw'), h: +val('gh'), d: +val('gd') }; dlg.close(); poner('casa', { ...c, consumo: c.consumo.map(x => (x.id === v ? { ...x, ...n } : x)) }); avisar('Guardado.'); },
   editararreglo(v) { const a = S.arreglos.find(x => x.id === v); poner('arreglos', { ...a, n: val('en'), oficio: val('eo'), nota: val('et') }); dlg.close(); avisar('Guardado.'); },
   arreglada(v) {
     const a = S.arreglos.find(x => x.id === v), d = [val('hf'), parseFloat(val('hc')) || 0, val('hn'), parseFloat(val('hp')) || 0];
@@ -748,6 +819,9 @@ document.addEventListener('input', e => {
   if (['desc', 'otro', 'falla', 'cn', 'vn', 'vf', 'vc', 'aca', 'gn'].includes(t.id)) texto[t.id] = t.value;
   if (t.id === 'qc' || t.id === 'qm') cuenta();
   if (t.closest('.oferta')) revisarOferta();
+  if (t.closest('.gasta')) verAparato();
+  if (t.closest('.avisodue')) verAviso();
+  if (t.dataset.acta) $('#ac-wa').href = wa(textoActa(t.form.dataset.v));
   if (t.id === 'falla') {
     const r = P.buscarReparacion(t.value), busca = !!t.value.trim();
     $('#fallas').innerHTML = busca ? fallas(r) : ''; $('#temas').hidden = busca;
@@ -757,6 +831,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const { lista, p } = e.target.dataset;
   if (lista) { const ok = (S.listas.find(x => x.id === lista)?.ok || []).filter(x => x !== p); poner('listas', { id: lista, ok: e.target.checked ? [...ok, p] : ok }); }
+  if (e.target.dataset.acta) guardarActa(e.target.form.dataset.v);
   if (e.target.dataset.ritmo) { poner('casa', { ...casa(), [e.target.dataset.ritmo]: +e.target.value }); $('#m-botones').innerHTML = botonesPlan(); }
   if (e.target.dataset.c && e.target.closest('[data-plan]')) editarPlan(e.target);
   if ('correo' in e.target.dataset) {

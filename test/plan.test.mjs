@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../js/plan.js';
-import { TIPOS, REPARACIONES, ZONAS, USOS, PLANTILLA, posibles, REVISAR, oficio, TEMAS } from '../js/catalogo.js';
+import { TIPOS, REPARACIONES, ZONAS, USOS, PLANTILLA, posibles, REVISAR, oficio, TEMAS, APARATOS } from '../js/catalogo.js';
 
 test('sumar meses respeta el fin de mes', () => {
   assert.equal(P.sumar('2027-01-31', '1m'), '2027-02-28');
@@ -87,7 +87,7 @@ test('ics válido: escapa, dobla a 75 bytes y no repite UID', () => {
 });
 test('Reparar encuentra lo nuevo', () => {
   const p = q => P.buscarReparacion(q).slice(0, 2).map(r => r.id);
-  for (const [q, id] of Object.entries({ 'inodoro tapado': 'r-destapar', 'cloaca tapada': 'r-cloaca', 'wifi mesh': 'i-mesh', 'zapatilla': 'i-zapatilla', 'pasacables': 'i-pasacables', 'burlete heladera': 'i-burlete', 'colores de cables': 'i-colores', 'hdmi': 'i-hdmi', 'ordenar cables': 'i-cables', 'humedad cimientos': 'r-cimientos', 'condensacion': 'r-condensacion', 'lampara wifi': 'i-luz', 'alacena torcida': 'r-alacena', 'puerta roza': 'r-puerta', 'olor a gas': 'r-gas', 'pis de gato': 'r-pis', 'poca presion': 'r-presion', 'patio se inunda': 'r-patio', 'cucarachas': 'r-cucarachas', 'llave trabada': 'r-cerradura', 'pintar pared': 'i-pintar', 'cortina roller': 'i-cortina', 'caño roto': 'r-perdida', 'pulgas': 'r-pulgas', 'se cortó la luz': 'r-corte', 'microondas chispas': 'r-microondas', 'agujero de clavo': 'r-agujero', 'borde de cemento roto': 'r-cemento', 'mesa que baila': 'r-mesa', 'rechina la cama': 'r-ruido', 'bisagra chilla': 'r-ruido', 'lavarropas no desagota': 'r-lavarropas' })) assert.ok(p(q).includes(id), q + ' → ' + p(q));
+  for (const [q, id] of Object.entries({ 'inodoro tapado': 'r-destapar', 'cloaca tapada': 'r-cloaca', 'wifi mesh': 'i-mesh', 'zapatilla': 'i-zapatilla', 'pasacables': 'i-pasacables', 'burlete heladera': 'i-burlete', 'colores de cables': 'i-colores', 'hdmi': 'i-hdmi', 'ordenar cables': 'i-cables', 'humedad cimientos': 'r-cimientos', 'condensacion': 'r-condensacion', 'lampara wifi': 'i-luz', 'alacena torcida': 'r-alacena', 'puerta roza': 'r-puerta', 'factura de luz cara': 'a-factura', 'quien paga el arreglo': 'q-quien', 'deposito alquiler': 'q-salir', 'ahorrar gas': 'a-calefaccion', 'olor a gas': 'r-gas', 'pis de gato': 'r-pis', 'poca presion': 'r-presion', 'patio se inunda': 'r-patio', 'cucarachas': 'r-cucarachas', 'llave trabada': 'r-cerradura', 'pintar pared': 'i-pintar', 'cortina roller': 'i-cortina', 'caño roto': 'r-perdida', 'pulgas': 'r-pulgas', 'se cortó la luz': 'r-corte', 'microondas chispas': 'r-microondas', 'agujero de clavo': 'r-agujero', 'borde de cemento roto': 'r-cemento', 'mesa que baila': 'r-mesa', 'rechina la cama': 'r-ruido', 'bisagra chilla': 'r-ruido', 'lavarropas no desagota': 'r-lavarropas' })) assert.ok(p(q).includes(id), q + ' → ' + p(q));
 });
 test('toda guía que se hace en casa dice cuándo parar', () => {
   for (const r of REPARACIONES) if (r.dif < 4) assert.ok(r.llama, r.id);
@@ -95,7 +95,7 @@ test('toda guía que se hace en casa dice cuándo parar', () => {
   for (const c of Object.values(REVISAR).flat()) { const [a, b] = c.split('.'), g = b ? TIPOS.find(x => x.id === a).t.find(y => y.id === b) : REPARACIONES.find(r => r.id === c); assert.ok(g.dif === 4 || g.llama, c); }
 });
 test('cada elemento y guía tiene oficio', () => {
-  const sin = [...TIPOS, ...REPARACIONES].map(x => x.id).filter(id => oficio(id) === 'otro');
+  const sin = [...TIPOS, ...REPARACIONES.filter(r => !r.info)].map(x => x.id).filter(id => oficio(id) === 'otro');
   assert.deepEqual(sin.sort(), ['botiquin', 'colchon', 'gato', 'i-mascota', 'instrumentos', 'matafuego', 'pecera', 'perro', 'plagas', 'r-cucarachas', 'r-fuego', 'r-hormigas', 'r-mosquitos', 'r-pelos', 'r-pis', 'r-polillas', 'r-pulgas', 'r-rascado', 'r-roedores', 'r-vidrio']);
   assert.equal(oficio('lavarropas.mangueras'), 'plomero'); assert.equal(oficio('lavarropas.filtro'), 'tecnico');
 });
@@ -129,4 +129,13 @@ test('cada guía está en un tema y solo en uno', () => {
   const g = TEMAS.flatMap(x => x.g); assert.equal(new Set(g).size, g.length);
   assert.deepEqual([...g].sort(), REPARACIONES.map(r => r.id).sort());
   for (const r of REPARACIONES) assert.ok(r.pasos.length >= 4 && r.min > 0 && r.porque, r.id);
+});
+test('consumo, acta y aviso', () => {
+  const r = P.consumo([{ n: 'x', w: 100, h: 5, d: 30 }, { n: 'y', w: 2000, h: 1, d: 30 }], { total: 60000, kwh: 300, meses: 2 });
+  assert.equal(r.filas[0].a.n, 'y'); assert.equal(r.filas[0].kwh, 60); assert.equal(r.precio, 200); assert.equal(r.filas[0].plata, 12000); assert.equal(r.filas[0].pct, 40); assert.equal(r.filas[1].hora, 600); assert.equal(r.suma, 75);
+  assert.equal(P.consumo([{ w: 1, h: 0, d: 0 }]).filas[0].pct, 0); assert.equal(P.consumo([]).suma, 0);
+  for (const a of APARATOS) assert.ok(a[1] > 0 && a[2] <= 24 && a[3] <= 31 && (!a[4] || REPARACIONES.some(x => x.id === a[4])), a[0]);
+  const t = P.acta('salida', { inq: 'Ana', due: 'Luis', 'amb-b': 'bien' }, [{ id: 'b', n: 'Baño' }], { 'amb-b': 'mancha' });
+  assert.match(t, /DEVOLUCIÓN/); assert.match(t, /Entrega: Ana\nRecibe: Luis/); assert.match(t, /- Baño: bien\n  Al entrar: mancha/);
+  assert.match(P.aviso({ que: 'Gotea', urge: true }), /urgente/); assert.doesNotMatch(P.aviso({ que: 'Gotea' }), /urgente|undefined/);
 });

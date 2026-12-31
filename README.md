@@ -10,6 +10,8 @@ App web para llevar el mantenimiento de una casa: qué hay, qué hay que hacerle
 - **Reparar**: guías para fallas comunes y para instalar cosas, buscables por síntoma u ordenadas por tema.
 - **Actualizar o modificar el plan**: reacomoda lo atrasado según el día y la cantidad por semana que se elija, y edita todas las tareas desde un lugar.
 - **Pendientes y presupuestos**: arreglos agrupados por oficio para pagar una sola visita, y un calculador para revisar y comparar lo que pasa cada contratista.
+- **Consumo**: qué aparato gasta más luz, en kWh y en pesos según la última factura.
+- **Alquiler**: actas de entrada y de salida, mensaje al dueño y guías.
 - **Avisos**: los próximos 12 meses como archivo de calendario, y un correo semanal opcional.
 - **Compras**: lista con búsquedas en Mercado Libre (o Amazon en España) y Google Shopping.
 

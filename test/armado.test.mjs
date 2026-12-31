@@ -25,6 +25,9 @@ test('correo: solo a quien lo activó y confirmó, con texto escapado', () => {
   };
   const ctx = vm.createContext({ TextEncoder, Logger: { log: e => { if (e instanceof Error) throw e; } }, ScriptApp: { getOAuthToken: () => 't' }, UrlFetchApp: { fetch: u => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify(responder(u)) }) }, MailApp: { getRemainingDailyQuota: () => 5, sendEmail: (...a) => enviados.push(a) } });
   vm.runInContext(readFileSync('avisos/Codigo.gs', 'utf8') + ';enviar()', ctx);
+  enviados.length = 0; const suma = casas.si; casas.no = { casa: { casa: { nombre: 'Centro' }, v1: { tipo: 'quinta', avisos: true } }, items: { h: suma.items.h, k: { ...suma.items.h, nombre: 'Otra', viv: 'v1' } } };
+  vm.runInContext('enviar()', ctx);
+  const dos = enviados.find(x => x[0] === 'no@x.com'); assert.match(dos[2], /Mi quinta: /); assert.match(dos[2], /Otra/); assert.doesNotMatch(dos[2], /Centro|<b>H/); enviados.splice(enviados.indexOf(dos), 1);
   assert.equal(enviados.length, 1); const [a, asunto, texto, o] = enviados[0];
   assert.equal(a, 'si@x.com'); assert.match(asunto, /1 cosa$/); assert.match(texto, /atrasada/); assert.ok(!o.htmlBody.includes('<b>H</b>'));
 });

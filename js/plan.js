@@ -154,13 +154,14 @@ export function agenda(items, vence, desde, hasta, norte) {
 }
 
 // Archivo de calendario: un evento por día, con aviso a las 9. Mismo día, mismo UID: al importarlo de nuevo se actualiza.
-export function ics(dias, sello) {
+// nombre y viv distinguen los eventos de cada vivienda: con el mismo UID, una pisaría a la otra en el calendario.
+export function ics(dias, sello, nombre = 'Casa', viv = '') {
   const e = s => s.replace(/([\\,;])/g, '\\$1').replace(/\r?\n/g, '\\n'), junta = f => f.replace(/-/g, '');
   // Las líneas no pueden pasar de 75 bytes; se cortan sin partir una letra.
   const doblar = l => { let r = '', n = 0; for (const c of l) { const b = new TextEncoder().encode(c).length; if (n + b > 73) { r += '\r\n '; n = 1; } r += c; n += b; } return r; };
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Casa al dia//ES', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Casa al día',
-    ...dias.flatMap(({ fecha: f, cosas }) => ['BEGIN:VEVENT', `UID:${f}@casa-al-dia`, `DTSTAMP:${sello}`, `DTSTART;VALUE=DATE:${junta(f)}`, `DTEND;VALUE=DATE:${junta(masDias(f, 1))}`, 'TRANSP:TRANSPARENT',
-      'SUMMARY:' + e(cosas.length === 1 ? `Casa: ${cosas[0].titulo}` : `Casa: ${cosas.length} tareas`), 'DESCRIPTION:' + e(cosas.map(c => `• ${c.titulo}${c.de ? ` (${c.de})` : ''}`).join('\n')),
+    ...dias.flatMap(({ fecha: f, cosas }) => ['BEGIN:VEVENT', `UID:${f}${viv && '-' + viv}@casa-al-dia`, `DTSTAMP:${sello}`, `DTSTART;VALUE=DATE:${junta(f)}`, `DTEND;VALUE=DATE:${junta(masDias(f, 1))}`, 'TRANSP:TRANSPARENT',
+      'SUMMARY:' + e(cosas.length === 1 ? `${nombre}: ${cosas[0].titulo}` : `${nombre}: ${cosas.length} tareas`), 'DESCRIPTION:' + e(cosas.map(c => `• ${c.titulo}${c.de ? ` (${c.de})` : ''}`).join('\n')),
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT9H', 'DESCRIPTION:Casa al día', 'END:VALARM', 'END:VEVENT']),
     'END:VCALENDAR', ''].map(doblar).join('\r\n');
 }

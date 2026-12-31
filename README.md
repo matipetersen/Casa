@@ -13,6 +13,7 @@ App web para llevar el mantenimiento de una casa: qué hay, qué hay que hacerle
 - **Consumo**: qué aparato gasta más luz, en kWh y en pesos según la última factura.
 - **Alquiler**: actas de entrada y de salida, mensaje al dueño y guías.
 - **Quinta y jardín**: elementos de campo, visitas de fin de semana, listas de llegada y salida, y qué sembrar cada mes.
+- **Varias viviendas**: una cuenta puede tener casa, departamento y quinta, cada una con lo suyo.
 - **Avisos**: los próximos 12 meses como archivo de calendario, y un correo semanal opcional.
 - **Compras**: lista con búsquedas en Mercado Libre (o Amazon en España) y Google Shopping.
 

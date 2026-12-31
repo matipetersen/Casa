@@ -328,3 +328,11 @@ aside a, .bajada a, .ley a { color: var(--azul); }
 .ahora dt, .jm dt { font-weight: 600; }
 .ahora dd, .jm dd { margin: 0 0 12px; }
 @media (max-width: 480px) { .opciones { display: flex; } .opciones button { flex: 1 1 auto; padding: 6px 8px; font-size: 15px; line-height: 1.2; } }
+
+/* Viviendas */
+#viv { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 0; padding: 0 10px; border: 1px solid var(--linea); border-radius: 6px; font-weight: 600; }
+#viv[hidden], .afuera #viv { display: none; }
+#viv:hover { background: var(--azul2); }
+#viv span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+#viv .i { width: 18px; height: 18px; flex: none; }
+@media (max-width: 760px) { #barra { gap: 10px; } #viv { flex: 0 1 auto; margin-left: auto; } }

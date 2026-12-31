@@ -1,13 +1,14 @@
 import { TIPOS, TIPO, USOS, PLANTILLA, propios, posibles, DIFICULTAD, REPARACIONES, LISTAS, COMUNES, revisor, OFICIOS, oficio, TEMAS, APARATOS, JARDIN } from './catalogo.js';
 import { ico } from './iconos.js';
 import * as P from './plan.js';
-import { S, abrir, poner, sacar, nuevoId, soloAca, respaldo, restaurar, usuario, cerrarSesion, borrarCuenta, sinGuardar } from './store.js';
+import { S, abrir, poner, sacar, viviendas, activa, elegir, datosDe, crearVivienda, borrarVivienda, mover, nuevoId, soloAca, respaldo, restaurar, usuario, cerrarSesion, borrarCuenta, sinGuardar } from './store.js';
 import { CORREO } from './config.js';
 import { entrar, crear, recuperar, confirmarCorreo } from './nube.js';
 import { ia, iniciarIA, reconocer, diagnosticar } from './ia.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+$('#marca').insertAdjacentHTML('afterend', '<button id="viv" data-a="viviendas" aria-haspopup="dialog" hidden></button>');
 const main = $('#main'), dlg = $('#dlg'), toast = $('#toast');
 const fmt = (s, o) => P.fecha(s).toLocaleDateString('es-AR', o);
 const corta = s => fmt(s, { day: 'numeric', month: 'short', ...(Math.abs(P.dias(P.hoy(), s)) > 300 && { year: 'numeric' }) });
@@ -19,7 +20,7 @@ const PAIS = {
   co: ['Colombia', ml('com.co'), 1], mx: ['México', ml('com.mx'), 1],
   es: ['España', ['Amazon', q => 'https://www.amazon.es/s?k=' + encodeURIComponent(q)], 1],
 };
-const casa = () => ({ id: 'casa', pais: 'ar', ...S.casa.find(c => c.id === 'casa') });
+const casa = () => ({ id: 'casa', pais: 'ar', ...S.casa[0] });
 const pais = () => PAIS[casa().pais] || PAIS.ar;
 const norte = () => !!pais()[2];
 
@@ -34,18 +35,24 @@ const estirar = (t, tipo) => { const min = quinta() && !['gallinero', 'perro', '
 const mesJardin = k => { const d = P.fecha(P.hoy()), m = (d.getMonth() + k) % 12; return { n: fmt(P.iso(new Date(d.getFullYear(), m, 1)), { month: 'long' }), v: JARDIN[(m + (norte() ? 6 : 0)) % 12] }; };
 const verMes = v => `<dl><dt>Sembrar</dt><dd>${v[0]}</dd><dt>Plantar</dt><dd>${v[1]}</dd><dt>Cuidar</dt><dd>${v[2]}</dd></dl>`;
 const plantilla = tipo => PLANTILLA[tipo].map(u => ({ id: u, n: u, uso: u }));
-const ambientes = () => casa().ambientes || plantilla(casa().tipo || 'casa');
+const ambDe = c => c.ambientes || plantilla(c.tipo || 'casa');
+const ambientes = () => ambDe(casa());
 const amb = id => ambientes().find(a => a.id === id);
 const ambN = id => amb(id)?.n || 'Sin ambiente';
 const slug = id => 'amb-' + P.plano(id).replace(/[^a-z0-9]+/g, '-');
 // En el dibujo: lo propio del uso, más lo que no tiene otro ambiente donde ir (el lavarropas en la cocina, si no hay lavadero).
 const enDibujo = a => { const p = propios(a.uso), usos = new Set(ambientes().map(x => x.uso)); return p.length ? [...p, ...posibles(a.uso).filter(x => !p.includes(x) && !usos.has(x.z))] : posibles(a.uso); };
-const ambPara = tipo => { const as = ambientes(), z = TIPO[tipo]?.z || 'Living'; return (as.find(a => a.uso === z) || as.find(a => posibles(a.uso).some(x => x.id === tipo)) || as[0]).id; };
+const ambPara = (tipo, as = ambientes()) => { const z = TIPO[tipo]?.z || 'Living'; return (as.find(a => a.uso === z) || as.find(a => posibles(a.uso).some(x => x.id === tipo)) || as[0]).id; };
 
 // Estado de pantalla
 let listo = false, vista = 'hoy', ambSel = '', semana = '', sel = [], ocupado = '', guiaIA = null, abierto = null, texto = {}, limpiarToast;
 
 const tareas = () => S.items.flatMap(P.tareasDe).filter(t => t.on).sort((a, b) => (a.prox < b.prox ? -1 : 1));
+// Viviendas de la cuenta: casa, departamento, quinta.
+const nomViv = v => v.nombre || { casa: 'Mi casa', depto: 'Mi departamento', quinta: 'Mi quinta' }[v.tipo || 'casa'];
+const icoViv = v => TIPOCASA.find(x => x[0] === (v.tipo || 'casa'))[2];
+const semanaDe = viv => { const fin = P.masDias(P.lunes(P.hoy()), 6); return datosDe(viv, 'items').flatMap(P.tareasDe).filter(t => t.on && t.prox <= fin).length; };
+const enOtras = (cuenta, uno, varios) => viviendas().filter(v => v.viv !== activa()).map(v => [v, cuenta(v.viv)]).filter(x => x[1]).map(([v, n]) => `<p class="aviso">${ico(icoViv(v))}<span><b>${esc(nomViv(v))}:</b> ${plural(n, uno, varios)}.</span><button class="btn sec" data-a="irviv" data-v="${esc(v.viv)}">Ver</button></p>`).join('');
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const ritmo = () => ({ dia: +(casa().dia ?? 6), max: +(casa().porSemana || 2) });
 const buscarTarea = v => { const [i, t] = v.split('|'), it = S.items.find(x => x.id === i); return it && P.tareasDe(it).find(x => x.id === t); };
@@ -102,7 +109,7 @@ const VISTAS = {
         bloque('Lo que viene', ts.filter(t => t.prox > fin).slice(0, 8));
     return `<div class="azul"><div class="ancho"><h1>${sem.length ? plural(sem.length, 'tarea para esta semana', 'tareas para esta semana') : 'Esta semana no hay nada pendiente'}</h1>
       <p>${tarde ? `${plural(tarde, 'está atrasada.', 'están atrasadas.')} <button class="link" data-a="modificar">Reacomodar</button>` : ts[0] ? (sem.length ? 'Vas al día.' : `Lo próximo es el ${corta(ts[0].prox)}.`) : 'No hay mantenimientos activos.'}</p></div>${cinta(ts)}</div>
-      <div class="band dos"><div>${avisoNuevo()}${cuerpo}${S.items.length < 9 && !semana ? '<p class="aviso"><span>¿Falta algo? Mascotas, jardín, auto y 60 cosas más tienen su guía.</span><a class="btn sec" href="#agregar">Agregar</a></p>' : ''}</div><aside>
+      <div class="band dos"><div>${avisoNuevo()}${cuerpo}${semana ? '' : enOtras(semanaDe, 'tarea para esta semana', 'tareas para esta semana')}${S.items.length < 9 && !semana ? '<p class="aviso"><span>¿Falta algo? Mascotas, jardín, auto y 60 cosas más tienen su guía.</span><a class="btn sec" href="#agregar">Agregar</a></p>' : ''}</div><aside>
         <section><h2>En una emergencia</h2><p class="urg">${[...TEMAS[0].g, ...(quinta() ? ['c-vibora'] : [])].map(id => `<button class="link" data-a="reparacion" data-v="${id}">${REPARACIONES.find(r => r.id === id).titulo}</button>`).join('')}</p><dl>${CORTES.map(([k, n]) => `<dt>${n}</dt><dd>${c[k] ? esc(c[k]) : '<button class="link" data-a="casa">Anotar dónde está</button>'}</dd>`).join('')}
         ${GREMIOS.filter(([k]) => c[k]).map(([k, n]) => `<dt>${n}</dt><dd>${esc(c[k])}</dd>`).join('')}</dl></section>
         <section><h2>Este año</h2><dl><dt>Hechas</dt><dd>${plural(anio.length, 'tarea', 'tareas')}</dd><dt>Gastado</dt><dd>${plata(gasto)}</dd><dt>Ahorrado por hacerlo vos</dt><dd>${anio.some(l => l.presu) ? plata(anio.reduce((s, l) => s + ahorro(l), 0)) : 'Anotá cuánto te cobraban al registrar una tarea'}</dd></dl><p><a href="#consumo">Ver en qué se te va la luz</a></p></section>
@@ -112,8 +119,8 @@ const VISTAS = {
 
   casa() {
     if (!S.items.length) return VISTAS.inicio();
-    return `<div class="band"><div class="cab"><h1>${esc(casa().nombre || (depto() ? 'Mi departamento' : quinta() ? 'Mi quinta' : 'Mi casa'))}</h1><span class="acciones"><a class="btn sec" href="#ambientes">Ambientes</a><a class="btn" href="#agregar">${ico('plus')}Agregar</a></span></div>
-      <p class="bajada">Tocá el nombre de un ambiente para ver solo lo suyo.</p>
+    return `<div class="band"><div class="cab"><h1>${esc(nomViv(casa()))}</h1><span class="acciones"><a class="btn sec" href="#ambientes">Ambientes</a><a class="btn" href="#agregar">${ico('plus')}Agregar</a></span></div>
+      <p class="bajada">Tocá el nombre de un ambiente para ver solo lo suyo.${viviendas().length > 1 ? '' : ' <button class="link" data-a="viviendas">¿Tenés otra casa o una quinta?</button>'}</p>
       ${dibujo(a => S.items.filter(i => i.amb === a.id).map(piezaMia).join(''), true)}
       ${sueltos().length ? `<section class="sueltos"><h2>Sin ambiente</h2><p class="bajada">Su ambiente ya no existe. Abrilos para ubicarlos.</p><div class="atajos">${sueltos().map(piezaMia).join('')}</div></section>` : ''}</div>`;
   },
@@ -143,7 +150,7 @@ const VISTAS = {
 
   ambientes() {
     const c = casa(), as = ambientes(), n = S.items.length;
-    return `<div class="band"><h1>¿Cómo es tu casa?</h1><p class="bajada">Elegí el tipo y ajustá los ambientes: cuántos son, cómo los llamás y para qué se usan.</p>
+    return `<div class="band"><h1>¿Cómo es ${viviendas().length > 1 ? esc(nomViv(c)) : 'tu casa'}?</h1><p class="bajada">Elegí el tipo y ajustá los ambientes: cuántos son, cómo los llamás y para qué se usan.</p>
       <div class="tipos">${TIPOCASA.map(([k, t, i, d]) => `<button data-a="tipocasa" data-v="${k}" aria-pressed="${(c.tipo || 'casa') === k}">${ico(i)}<span><b>${t}</b>${d}</span></button>`).join('')}</div>
       ${cuandoVas()}<h2>${plural(as.length, 'ambiente', 'ambientes')}</h2>
       <ul class="lista-amb">${as.map((a, i) => { const k = S.items.filter(x => x.amb === a.id).length; return `<li><input id="rn${i}" data-amb="${esc(a.id)}" data-k="n" maxlength="40" aria-label="Nombre" value="${esc(a.n)}">
@@ -278,7 +285,7 @@ const VISTAS = {
       <form class="otro" data-f="compra"><label class="oculto" for="cn">Material</label><input id="cn" maxlength="80" placeholder="Agregar material o herramienta" value="${esc(texto.cn)}"><button class="btn">Agregar</button></form>
       ${sug.length ? `<p class="aviso">${ico('package')}<span>Para las tareas de los próximos 45 días ${sug.length === 1 ? 'hace falta 1 material que no está' : `hacen falta ${sug.length} materiales que no están`} en la lista.</span><button class="btn am" data-a="sugerir">Sumar todo</button></p>` : ''}
       ${falta.length ? `<ul class="compras">${falta.map(f).join('')}</ul>` : '<p class="bajada">No falta comprar nada. Desde la ficha de cada tarea podés sumar sus materiales.</p>'}
-      ${ya.length ? `<h2>Comprado</h2><ul class="compras">${ya.map(f).join('')}</ul><button class="link" data-a="limpiarcompras">Borrar lo comprado</button>` : ''}</div>`;
+      ${ya.length ? `<h2>Comprado</h2><ul class="compras">${ya.map(f).join('')}</ul><button class="link" data-a="limpiarcompras">Borrar lo comprado</button>` : ''}${enOtras(v => datosDe(v, 'compras').filter(c => !c.ok).length, 'cosa para comprar', 'cosas para comprar')}</div>`;
   },
 };
 
@@ -355,6 +362,8 @@ function pintar() {
   const pest = $('.pestanas [aria-current]'); if (pest) pest.parentNode.scrollLeft = pest.offsetLeft - pest.parentNode.offsetLeft - 60;
   if (sx) $('.cinta') && ($('.cinta').scrollLeft = sx);
   if (id) { const e = document.getElementById(id); e?.focus({ preventScroll: true }); try { pos[0] != null && e.setSelectionRange(...pos); } catch { /* select, file */ } }
+  const vs = viviendas(), va = vs.find(v => v.viv === activa()); $('#viv').hidden = vs.length < 2;
+  $('#viv').innerHTML = `${ico(icoViv(va))}<span>${esc(nomViv(va))}</span>${ico('chevron-down')}`; $('#viv').setAttribute('aria-label', `Vivienda: ${nomViv(va)}. Cambiar`);
   const n = S.compras.filter(c => !c.ok).length;
   $('#nav').innerHTML = NAV.map(([k, t, i]) => `<a href="#${k}"${k === vista || (k === 'casa' && ['agregar', 'ambientes', 'ambiente', 'inicio'].includes(vista)) || (k === 'plan' && ['vencimientos', 'listas', 'jardin'].includes(vista)) || (k === 'reparar' && ['pendientes', 'presupuestos', 'consumo', 'alquiler'].includes(vista)) ? ' aria-current="page"' : ''}>${ico(i)}<span>${t}</span>${k === 'compras' && n ? `<em aria-label="${n} pendientes">${n}</em>` : ''}</a>`).join('');
 }
@@ -495,6 +504,15 @@ const FICHAS = {
           <div class="campos"${t.on ? '' : ' hidden'}><label>Cada<input type="number" min="1" max="600" required data-c="n" value="${p.n}"></label><label>Unidad<select data-c="u">${opU(p.u)}</select></label><label>Próxima vez<input type="date" required data-c="prox" value="${t.prox}"></label></div></fieldset>`; }).join('')}</details>`; }).join('')}
       <div class="acciones"><a class="btn sec" href="#agregar" data-cierra>${ico('plus')}Agregar elementos</a></div>`;
   },
+  viviendas() {
+    return cab('Tus viviendas') + `<ul class="mats">${viviendas().map(v => { const n = datosDe(v.viv, 'items').length, k = semanaDe(v.viv), si = v.viv === activa(); return `<li>${ico(icoViv(v))}<button class="abre" data-a="irviv" data-v="${esc(v.viv)}"${si ? ' aria-current="true"' : ''}><b>${esc(nomViv(v))}</b><span>${si ? 'Es la que estás viendo. ' : ''}${n ? `${plural(n, 'elemento', 'elementos')}, ${k ? plural(k, 'tarea', 'tareas') : 'nada'} esta semana` : 'Sin cargar'}</span></button>${si ? ico('check') : ''}</li>`; }).join('')}</ul>
+      <form data-f="vivienda"><h3>Agregar otra</h3><div class="campos"><label for="nv-n">Nombre<input id="nv-n" maxlength="40" placeholder="Ej.: La quinta, Lo de mamá"></label><label for="nv-t">Qué es<select id="nv-t">${TIPOCASA.map(([k, t]) => `<option value="${k}"${k === 'quinta' ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <p class="nota">Cada una tiene sus elementos, su plan, sus compras y sus contactos.</p><button class="btn">Agregar</button></form>`;
+  },
+  borrarviv() {
+    const v = viviendas().find(x => x.viv === activa()), n = datosDe(v.viv, 'items').length, l = datosDe(v.viv, 'log').length;
+    return cab(`¿Borrar ${nomViv(v)}?`) + `<p>Se borra todo lo suyo: ${plural(n, 'elemento', 'elementos')}, ${plural(l, 'registro', 'registros')} del historial, compras, vencimientos y presupuestos. Tus otras viviendas quedan igual.</p><div class="acciones"><button class="btn sec rojo" data-a="borrarvivsi">${ico('trash-2')}Borrar</button><button class="btn sec" data-a="cerrar">No, dejarla</button></div>`;
+  },
   editaraparato(v) {
     const a = (casa().consumo || []).find(x => x.id === v); if (!a) return '';
     return cab(a.n) + `<form class="gasta" data-f="editaraparato" data-v="${esc(v)}"><div class="campos"><label class="todo" for="gn1">Nombre<input id="gn1" required maxlength="60" value="${esc(a.n)}"></label>
@@ -547,20 +565,22 @@ const FICHAS = {
         ${i.tipo === 'auto' ? `<label for="ik">Kilómetros hoy<input id="ik" type="number" min="0" inputmode="numeric" placeholder="Ej.: 64000" value="${P.kmEn(i, P.hoy()) || ''}"></label><label for="iq">Km por mes, más o menos<input id="iq" type="number" min="0" inputmode="numeric" placeholder="Ej.: 1000" value="${esc(i.kmMes || '')}"></label>` : ''}
         <label class="todo" for="io">Notas<textarea id="io" rows="2" maxlength="1000" placeholder="Medidas de repuestos, número de serie, quién lo instaló">${esc(i.notas)}</textarea></label></div>
         <div class="acciones"><button class="btn">Guardar</button><button type="button" class="btn sec rojo" data-a="borraritem" data-v="${esc(v)}">${ico('trash-2')}Quitar de la casa</button></div></form>
+      ${viviendas().length > 1 ? `<details><summary>Pasar a otra vivienda</summary><form data-f="mover" data-v="${esc(v)}"><p class="nota">Va con su historial y sus arreglos pendientes.</p><div class="campos"><label class="todo" for="mv">Vivienda<select id="mv">${viviendas().filter(x => x.viv !== activa()).map(x => `<option value="${esc(x.viv)}">${esc(nomViv(x))}</option>`).join('')}</select></label></div><button class="btn sec">Pasar</button></form></details>` : ''}
       ${log.length ? `<h3>Historial</h3><ul class="mats">${log.map(historia).join('')}</ul>` : ''}`;
   },
   casa() {
     const c = casa(), campo = ([k, n], ph) => `<label class="todo" for="c-${k}">${n}<input id="c-${k}" maxlength="120" placeholder="${ph}" value="${esc(c[k])}"></label>`;
-    return cab('Datos de la casa') + `<form data-f="casa"><div class="campos">
-      <label for="c-nombre">Nombre<input id="c-nombre" maxlength="60" placeholder="Mi casa" value="${esc(c.nombre)}"></label>
+    return cab(viviendas().length > 1 ? `Datos de ${nomViv(c)}` : 'Datos de la casa') + `<form data-f="casa"><div class="campos">
+      <label for="c-nombre">Nombre<input id="c-nombre" maxlength="60" placeholder="${nomViv({ tipo: c.tipo })}" value="${esc(c.nombre)}"></label>
       <label for="c-pais">País<select id="c-pais">${Object.entries(PAIS).map(([k, p]) => `<option value="${k}"${k === c.pais ? ' selected' : ''}>${p[0]}</option>`).join('')}</select></label></div>
       <p class="nota">El país define las tiendas y la época del año de cada tarea.</p>
       <h3>Dónde se corta</h3><div class="campos">${CORTES.map(x => campo(x, 'Ej.: pasillo, detrás de la puerta')).join('')}</div>
       <h3>A quién llamar</h3><div class="campos">${GREMIOS.map(x => campo(x, 'Nombre y teléfono')).join('')}</div><button class="btn">Guardar</button></form>
+      <h3>Tus viviendas</h3><div class="acciones"><button class="btn sec" data-a="viviendas">${viviendas().length > 1 ? 'Cambiar o agregar' : `${ico('plus')}Agregar otra casa o quinta`}</button>${viviendas().length > 1 ? `<button class="btn sec rojo" data-a="borrarviv">${ico('trash-2')}Borrar esta vivienda</button>` : ''}</div>
       ${usuario() ? `<h3>Tu cuenta</h3><p class="nota">${esc(usuario())}</p><div class="acciones"><button class="btn sec" data-a="salir">Cerrar sesión</button></div>
-        ${CORREO ? `<label class="check" for="c-avisos"><input id="c-avisos" type="checkbox" data-correo${c.avisos ? ' checked' : ''}>Recibir un correo los lunes con lo que toca</label>` : ''}
-        <details><summary>Borrar mi cuenta</summary><form data-f="borrarcuenta"><p class="nota">Se borran la cuenta y todos los datos de tu casa. No se puede deshacer.</p><div class="campos"><label class="todo" for="bk">Tu contraseña<input id="bk" type="password" autocomplete="current-password" required></label></div><p id="bk-e" class="error" role="alert"></p><button class="btn sec rojo">Borrar todo</button></form></details>` : ''}
-      <h3>Copia de tus datos</h3><p class="nota">${soloAca() ? 'Tus datos están solo en este dispositivo. Guardá una copia cada tanto.' : 'Sirve de respaldo y para pasar tu casa a otro dispositivo.'}</p>
+        ${CORREO ? `<label class="check" for="c-avisos"><input id="c-avisos" type="checkbox" data-correo${c.avisos ? ' checked' : ''}>Recibir un correo los lunes con lo que toca${viviendas().length > 1 ? ` en ${esc(nomViv(c))}` : ''}</label>` : ''}
+        <details><summary>Borrar mi cuenta</summary><form data-f="borrarcuenta"><p class="nota">Se borran la cuenta y todos los datos${viviendas().length > 1 ? ' de todas tus viviendas' : ' de tu casa'}. No se puede deshacer.</p><div class="campos"><label class="todo" for="bk">Tu contraseña<input id="bk" type="password" autocomplete="current-password" required></label></div><p id="bk-e" class="error" role="alert"></p><button class="btn sec rojo">Borrar todo</button></form></details>` : ''}
+      <h3>Copia de tus datos</h3><p class="nota">${soloAca() ? 'Tus datos están solo en este dispositivo. Guardá una copia cada tanto.' : 'Sirve de respaldo y para pasar tu casa a otro dispositivo.'}${viviendas().length > 1 ? ' Incluye todas tus viviendas.' : ''}</p>
       <div class="acciones"><button class="btn sec" data-a="copiardatos">${ico('copy')}Copiar mis datos</button></div>
       <details><summary>Traer una copia</summary><form data-f="restaurar"><div class="campos"><label class="todo" for="rd">Pegá acá los datos copiados<textarea id="rd" rows="4" required></textarea></label></div><button class="btn sec">Traer</button></form></details>
       ${usuario() ? '<p class="nota"><a href="privacidad.html">Privacidad</a></p>' : ''}`;
@@ -625,6 +645,8 @@ function completar(v, f, costo, nota, presu, km) {
 
 // Al mover la fecha a mano, el vencimiento por km se corre con ella.
 const conKm = (item, t, prox) => (t.km && item.km > 0 ? { kmProx: P.kmEn(item, prox) } : {});
+// Al cambiar de vivienda no queda nada a medias de la anterior, tampoco un «Deshacer».
+function limpiarPantalla() { if (dlg.open) dlg.close(); toast.hidden = true; toast.innerHTML = ''; sel = []; semana = ''; texto = {}; guiaIA = null; }
 const planear = (t, cambios) => poner('items', { ...t.item, plan: { ...t.item.plan, [t.id]: { ...t.item.plan?.[t.id], ...cambios, ...conKm(t.item, t, cambios.prox) } } });
 
 const ACCION = {
@@ -669,11 +691,18 @@ const ACCION = {
   comun(v) { sel = sel.some(s => s.tipo === v) ? sel.filter(s => s.tipo !== v) : [...sel, { tipo: v, nombre: TIPO[v].n, amb: ambPara(v) }]; pintar(); },
   calendario() {
     const h = P.hoy(), dias = P.agenda(S.items, S.vence, h, P.masDias(h, 365), norte());
-    const u = URL.createObjectURL(new Blob([P.ics(dias, new Date().toISOString().replace(/[-:]|\.\d+/g, ''))], { type: 'text/calendar' })), a = document.createElement('a');
+    const u = URL.createObjectURL(new Blob([P.ics(dias, new Date().toISOString().replace(/[-:]|\.\d+/g, ''), viviendas().length > 1 ? nomViv(casa()) : 'Casa', activa())], { type: 'text/calendar' })), a = document.createElement('a');
     a.href = u; a.download = 'casa-al-dia.ics'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
     avisar(`${plural(dias.length, 'día', 'días')} con tareas. Abrí el archivo con tu calendario; si cambiás el plan, volvé a pasarlo.`);
   },
   sumaraca(v) { cargar([{ tipo: v, nombre: TIPO[v].n, amb: ambSel }], `${TIPO[v].n}: listo, con su plan.`); },
+  viviendas: () => mostrar('viviendas'),
+  irviv(v) {
+    if (ocupado) return avisar('Esperá a que termine de reconocer.');
+    limpiarPantalla(); elegir(v); ir('hoy');
+  },
+  borrarviv: () => mostrar('borrarviv'),
+  borrarvivsi() { const n = nomViv(casa()); limpiarPantalla(); const volver = borrarVivienda(activa()); ir('hoy'); avisar(`${n} se borró.`, () => { limpiarPantalla(); volver(); ir('hoy'); }); },
   usoquinta(v) { poner('casa', { ...casa(), va: v }); pintar(); },
   tipocasa(v) {
     const antes = casa(), nueva = plantilla(v), previos = ambientes().filter(a => S.items.some(i => i.amb === a.id) || (a.id !== a.uso && a.n !== a.uso));
@@ -786,6 +815,15 @@ const FORM = {
   },
   oferta(v) { const o = { ...leerOferta(), id: v || nuevoId() }; poner('presus', o); dlg.close(); if (vista !== 'presupuestos') ir('presupuestos'); avisar('Presupuesto guardado.'); },
   nada() {},
+  vivienda() {
+    if (ocupado) return avisar('Esperá a que termine de reconocer.');
+    const c = casa(), nombre = val('nv-n'), tipo = $('#nv-t').value; limpiarPantalla();
+    crearVivienda({ nombre, tipo, pais: c.pais, ...(c.dia != null && { dia: c.dia }), ...(c.porSemana && { porSemana: c.porSemana }) }); ir('hoy');
+  },
+  mover(v) {
+    const i = S.items.find(x => x.id === v), d = viviendas().find(x => x.viv === $('#mv').value), as = ambDe(d);
+    const volver = mover(v, d.viv, (as.find(a => a.id === i.amb) || { id: ambPara(i.tipo, as) }).id); dlg.close(); avisar(`${i.nombre} pasó a ${nomViv(d)}.`, volver);
+  },
   factura() { poner('casa', { ...casa(), factura: { total: +val('ft') || 0, kwh: +val('fk') || 0, meses: +val('fm') } }); avisar('Guardado.'); },
   editaraparato(v) { const c = casa(), n = { n: val('gn1'), w: +val('gw'), h: +val('gh'), d: +val('gd') }; dlg.close(); poner('casa', { ...c, consumo: c.consumo.map(x => (x.id === v ? { ...x, ...n } : x)) }); avisar('Guardado.'); },
   editararreglo(v) { const a = S.arreglos.find(x => x.id === v); poner('arreglos', { ...a, n: val('en'), oficio: val('eo'), nota: val('et') }); dlg.close(); avisar('Guardado.'); },

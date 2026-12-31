@@ -147,3 +147,7 @@ test('quinta: elementos, detección y calendario', () => {
   for (const [q, id] of Object.entries({ 'una motosierra': 'maquinas', 'gallinas': 'gallinero', 'agua de perforación': 'pozoagua', 'garrafas': 'garrafa', 'alambrado': 'alambrado', 'canteros': 'canteros' })) assert.ok(d(q).includes(id), q);
   assert.equal(JARDIN.length, 12); for (const m of JARDIN) assert.ok(m.length === 3 && m.every(x => x.length > 10));
 });
+test('calendario: cada vivienda con su UID', () => {
+  const d = [{ fecha: '2027-01-02', cosas: [{ titulo: 'x' }] }];
+  assert.match(P.ics(d, 'z'), /UID:2027-01-02@casa-al-dia/); assert.match(P.ics(d, 'z', 'La quinta', 'v1'), /UID:2027-01-02-v1@casa-al-dia[\s\S]*SUMMARY:La quinta: x/);
+});

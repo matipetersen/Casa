@@ -1,4 +1,4 @@
-import { TIPOS, TIPO, USOS, PLANTILLA, propios, posibles, DIFICULTAD, REPARACIONES, LISTAS, COMUNES, revisor, OFICIOS, oficio, TEMAS, APARATOS } from './catalogo.js';
+import { TIPOS, TIPO, USOS, PLANTILLA, propios, posibles, DIFICULTAD, REPARACIONES, LISTAS, COMUNES, revisor, OFICIOS, oficio, TEMAS, APARATOS, JARDIN } from './catalogo.js';
 import { ico } from './iconos.js';
 import * as P from './plan.js';
 import { S, abrir, poner, sacar, nuevoId, soloAca, respaldo, restaurar, usuario, cerrarSesion, borrarCuenta, sinGuardar } from './store.js';
@@ -25,6 +25,14 @@ const norte = () => !!pais()[2];
 
 // Ambientes: los propios, o los de la plantilla. El id de los de plantilla es su uso, así lo ya cargado sigue en su lugar.
 const depto = () => casa().tipo === 'depto';
+const quinta = () => casa().tipo === 'quinta';
+const TIPOCASA = [['casa', 'Casa', 'house', 'Con techo, exterior y jardín'], ['depto', 'Departamento', 'building-2', 'Lo común queda para el consorcio'], ['quinta', 'Quinta o campo', 'trees', 'Más afuera que adentro: parque, plantas, pozo y pileta']];
+const USOQ = [['', 'Vivo ahí'], ['finde', 'Fines de semana'], ['tanto', 'Cada tanto']];
+const cuandoVas = () => (quinta() ? `<p class="cuando" id="cv">¿Cuándo vas?</p><div class="opciones" role="group" aria-labelledby="cv">${USOQ.map(([k, t]) => `<button data-a="usoquinta" data-v="${k}" aria-pressed="${(casa().va || '') === k}">${t}</button>`).join('')}</div>${casa().va ? `<p class="nota">${casa().va === 'finde' ? 'Lo que toca más seguido pasa a una vez por semana.' : 'Lo que toca más seguido pasa a una vez por mes.'} Vale para lo que cargues desde ahora.</p>` : ''}` : '');
+// Si no vive ahí, una tarea diaria o semanal no se puede cumplir: se estira a su ritmo de visitas. Los animales no esperan.
+const estirar = (t, tipo) => { const min = quinta() && !['gallinero', 'perro', 'gato', 'pecera'].includes(tipo) && { finde: 7, tanto: 30 }[casa().va], m = /^(\d+)d$/.exec(t.cada); return min && m && +m[1] < min ? { cada: min === 7 ? '7d' : '1m' } : {}; };
+const mesJardin = k => { const d = P.fecha(P.hoy()), m = (d.getMonth() + k) % 12; return { n: fmt(P.iso(new Date(d.getFullYear(), m, 1)), { month: 'long' }), v: JARDIN[(m + (norte() ? 6 : 0)) % 12] }; };
+const verMes = v => `<dl><dt>Sembrar</dt><dd>${v[0]}</dd><dt>Plantar</dt><dd>${v[1]}</dd><dt>Cuidar</dt><dd>${v[2]}</dd></dl>`;
 const plantilla = tipo => PLANTILLA[tipo].map(u => ({ id: u, n: u, uso: u }));
 const ambientes = () => casa().ambientes || plantilla(casa().tipo || 'casa');
 const amb = id => ambientes().find(a => a.id === id);
@@ -66,7 +74,7 @@ const vence = f => { const d = P.dias(P.hoy(), f); return d < 0 ? `Venció el ${
 const filaVence = v => `<li class="${v.fecha < P.hoy() ? 'tarde' : ''}"><span>${esc(v.n)}<small>${vence(v.fecha)}${v.gar ? '. Si algo falla, reclamá antes' : v.cada ? `. ${P.textoCada(v.cada)}` : ''}</small></span>
   ${v.gar ? `<button class="link" data-a="item" data-v="${esc(v.id)}">Ver</button>` : `<button class="link" data-a="renovar" data-v="${esc(v.id)}">${v.cada ? 'Ya lo renové' : 'Listo'}</button><button class="solo" data-a="borrarvence" data-v="${esc(v.id)}" aria-label="Borrar ${esc(v.n)}">${ico('trash-2')}</button>`}</li>`;
 const PRESET = [['VTV', '12m'], ['Seguro del auto', '12m'], ['Seguro del hogar', '12m'], ['Matafuego', '12m'], ['Licencia de conducir', ''], ['Contrato de alquiler', '']];
-const pestanas = v => `<nav class="pestanas scroll" aria-label="Plan">${[['plan', '12 meses'], ['vencimientos', 'Vencimientos'], ['listas', 'Listas']].map(([k, n]) => `<a href="#${k}"${k === v ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
+const pestanas = v => `<nav class="pestanas scroll" aria-label="Plan">${[['plan', '12 meses'], ['vencimientos', 'Vencimientos'], ['listas', 'Listas'], ['jardin', 'Jardín']].map(([k, n]) => `<a href="#${k}"${k === v ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
 
 function cinta(ts) {
   const l0 = P.lunes(P.hoy());
@@ -95,15 +103,16 @@ const VISTAS = {
     return `<div class="azul"><div class="ancho"><h1>${sem.length ? plural(sem.length, 'tarea para esta semana', 'tareas para esta semana') : 'Esta semana no hay nada pendiente'}</h1>
       <p>${tarde ? `${plural(tarde, 'está atrasada.', 'están atrasadas.')} <button class="link" data-a="modificar">Reacomodar</button>` : ts[0] ? (sem.length ? 'Vas al día.' : `Lo próximo es el ${corta(ts[0].prox)}.`) : 'No hay mantenimientos activos.'}</p></div>${cinta(ts)}</div>
       <div class="band dos"><div>${avisoNuevo()}${cuerpo}${S.items.length < 9 && !semana ? '<p class="aviso"><span>¿Falta algo? Mascotas, jardín, auto y 60 cosas más tienen su guía.</span><a class="btn sec" href="#agregar">Agregar</a></p>' : ''}</div><aside>
-        <section><h2>En una emergencia</h2><p class="urg">${TEMAS[0].g.map(id => `<button class="link" data-a="reparacion" data-v="${id}">${REPARACIONES.find(r => r.id === id).titulo}</button>`).join('')}</p><dl>${CORTES.map(([k, n]) => `<dt>${n}</dt><dd>${c[k] ? esc(c[k]) : '<button class="link" data-a="casa">Anotar dónde está</button>'}</dd>`).join('')}
+        <section><h2>En una emergencia</h2><p class="urg">${[...TEMAS[0].g, ...(quinta() ? ['c-vibora'] : [])].map(id => `<button class="link" data-a="reparacion" data-v="${id}">${REPARACIONES.find(r => r.id === id).titulo}</button>`).join('')}</p><dl>${CORTES.map(([k, n]) => `<dt>${n}</dt><dd>${c[k] ? esc(c[k]) : '<button class="link" data-a="casa">Anotar dónde está</button>'}</dd>`).join('')}
         ${GREMIOS.filter(([k]) => c[k]).map(([k, n]) => `<dt>${n}</dt><dd>${esc(c[k])}</dd>`).join('')}</dl></section>
         <section><h2>Este año</h2><dl><dt>Hechas</dt><dd>${plural(anio.length, 'tarea', 'tareas')}</dd><dt>Gastado</dt><dd>${plata(gasto)}</dd><dt>Ahorrado por hacerlo vos</dt><dd>${anio.some(l => l.presu) ? plata(anio.reduce((s, l) => s + ahorro(l), 0)) : 'Anotá cuánto te cobraban al registrar una tarea'}</dd></dl><p><a href="#consumo">Ver en qué se te va la luz</a></p></section>
+      ${quinta() ? `<section class="enq"><h2>En la quinta</h2><p>${mesJardin(0).v[2]}</p><p class="urg"><a href="#jardin">Qué plantar en ${mesJardin(0).n}</a><a href="#listas">Al llegar y al irte</a></p></section>` : ''}
       </aside></div>`;
   },
 
   casa() {
     if (!S.items.length) return VISTAS.inicio();
-    return `<div class="band"><div class="cab"><h1>${esc(casa().nombre || (depto() ? 'Mi departamento' : 'Mi casa'))}</h1><span class="acciones"><a class="btn sec" href="#ambientes">Ambientes</a><a class="btn" href="#agregar">${ico('plus')}Agregar</a></span></div>
+    return `<div class="band"><div class="cab"><h1>${esc(casa().nombre || (depto() ? 'Mi departamento' : quinta() ? 'Mi quinta' : 'Mi casa'))}</h1><span class="acciones"><a class="btn sec" href="#ambientes">Ambientes</a><a class="btn" href="#agregar">${ico('plus')}Agregar</a></span></div>
       <p class="bajada">Tocá el nombre de un ambiente para ver solo lo suyo.</p>
       ${dibujo(a => S.items.filter(i => i.amb === a.id).map(piezaMia).join(''), true)}
       ${sueltos().length ? `<section class="sueltos"><h2>Sin ambiente</h2><p class="bajada">Su ambiente ya no existe. Abrilos para ubicarlos.</p><div class="atajos">${sueltos().map(piezaMia).join('')}</div></section>` : ''}</div>`;
@@ -124,9 +133,9 @@ const VISTAS = {
 
   // Primera vez: una pantalla y listo. Ambientes y lista completa quedan para después.
   inicio() {
-    const n = sel.length, comunes = COMUNES[depto() ? 'depto' : 'casa'].map(k => TIPO[k]), otros = sel.filter(s => !comunes.some(x => x.id === s.tipo)).length;
-    return `<div class="band"><h1>¿Qué tenés en casa?</h1><p class="bajada">Tocá lo que haya. Con eso te decimos qué mantener, cuándo y cómo.</p>
-      <div class="opciones" role="group" aria-label="Tipo de vivienda">${[['casa', 'Casa'], ['depto', 'Departamento']].map(([k, t]) => `<button data-a="tipocasa" data-v="${k}" aria-pressed="${(casa().tipo || 'casa') === k}">${t}</button>`).join('')}</div>
+    const n = sel.length, comunes = COMUNES[casa().tipo || 'casa'].map(k => TIPO[k]), otros = sel.filter(s => !comunes.some(x => x.id === s.tipo)).length;
+    return `<div class="band"><h1>¿Qué tenés en ${quinta() ? 'la quinta' : 'casa'}?</h1><p class="bajada">Tocá lo que haya. Con eso te decimos qué mantener, cuándo y cómo.</p>
+      <div class="opciones" role="group" aria-label="Tipo de vivienda">${TIPOCASA.map(([k, t]) => `<button data-a="tipocasa" data-v="${k}" aria-pressed="${(casa().tipo || 'casa') === k}">${t}</button>`).join('')}</div>${cuandoVas()}
       <div class="comunes">${comunes.map(x => `<button data-a="comun" data-v="${x.id}" aria-pressed="${sel.some(s => s.tipo === x.id)}">${ico(x.i)}<span>${x.n}</span></button>`).join('')}</div>
       <p><a href="#agregar">Ver la lista completa</a>${otros ? ` (${plural(otros, 'más elegido', 'más elegidos')})` : ''}</p>
       </div>${n ? `<div class="pie"><button class="btn am" data-a="armar">Armar mi plan con ${plural(n, 'elemento', 'elementos')}</button></div>` : ''}`;
@@ -135,8 +144,8 @@ const VISTAS = {
   ambientes() {
     const c = casa(), as = ambientes(), n = S.items.length;
     return `<div class="band"><h1>¿Cómo es tu casa?</h1><p class="bajada">Elegí el tipo y ajustá los ambientes: cuántos son, cómo los llamás y para qué se usan.</p>
-      <div class="tipos">${[['casa', 'Casa', 'house', 'Con techo, exterior y jardín'], ['depto', 'Departamento', 'building-2', 'Lo común queda para el consorcio']].map(([k, t, i, d]) => `<button data-a="tipocasa" data-v="${k}" aria-pressed="${(c.tipo || 'casa') === k}">${ico(i)}<span><b>${t}</b>${d}</span></button>`).join('')}</div>
-      <h2>${plural(as.length, 'ambiente', 'ambientes')}</h2>
+      <div class="tipos">${TIPOCASA.map(([k, t, i, d]) => `<button data-a="tipocasa" data-v="${k}" aria-pressed="${(c.tipo || 'casa') === k}">${ico(i)}<span><b>${t}</b>${d}</span></button>`).join('')}</div>
+      ${cuandoVas()}<h2>${plural(as.length, 'ambiente', 'ambientes')}</h2>
       <ul class="lista-amb">${as.map((a, i) => { const k = S.items.filter(x => x.amb === a.id).length; return `<li><input id="rn${i}" data-amb="${esc(a.id)}" data-k="n" maxlength="40" aria-label="Nombre" value="${esc(a.n)}">
         <select id="ru${i}" data-amb="${esc(a.id)}" data-k="uso" aria-label="Uso de ${esc(a.n)}">${USOS.map(u => `<option${u === a.uso ? ' selected' : ''}>${u}</option>`).join('')}</select>
         <span>${k ? plural(k, 'elemento', 'elementos') : 'Vacío'}</span><button class="solo" data-a="quitaramb" data-v="${esc(a.id)}" aria-label="Quitar ${esc(a.n)}">${ico('trash-2')}</button></li>`; }).join('')}</ul>
@@ -185,11 +194,18 @@ const VISTAS = {
   },
 
   listas() {
-    return `<div class="band">${pestanas('listas')}<h1>Listas por ocasión</h1><div class="meses">${LISTAS.map(l => {
+    return `<div class="band">${pestanas('listas')}<h1>Listas por ocasión</h1><div class="meses">${[...LISTAS].sort((a, b) => (quinta() ? 0 : !!a.quinta - !!b.quinta)).map(l => {
       const ok = S.listas.find(x => x.id === l.id)?.ok || [], n = l.p.filter(p => ok.includes(p)).length;
       return `<section class="mes"><h2>${ico(l.i)} ${l.n}</h2><p>${n === l.p.length ? 'Todo listo' : `${n} de ${l.p.length}`} ${n ? `<button class="link" data-a="reiniciar" data-v="${l.id}">Empezar de nuevo</button>` : ''}</p>
         ${l.p.map((p, i) => `<label class="check" for="l-${l.id}-${i}"><input id="l-${l.id}-${i}" type="checkbox" data-lista="${l.id}" data-p="${p}"${ok.includes(p) ? ' checked' : ''}><span>${p}</span></label>`).join('')}</section>`;
     }).join('')}</div></div>`;
+  },
+
+  jardin() {
+    return `<div class="band">${pestanas('jardin')}<h1>Tu jardín, mes a mes</h1><p class="bajada">Para clima templado. Donde hiela, esperá a la última helada para sembrar tomate, zapallo, maíz y albahaca.${['co', 'pe', 'mx'].includes(casa().pais) ? ' En clima tropical o de altura mandan las lluvias y no el mes: tomalo solo como guía.' : ''}</p>
+      <section class="ahora"><h2>Ahora, ${mesJardin(0).n}</h2>${verMes(mesJardin(0).v)}</section>
+      <h2>Guías</h2><ul class="fallas">${fallas(deTema('Plantas y huerta'))}</ul>
+      <h2>Lo que sigue</h2><div class="meses jm">${Array.from({ length: 11 }, (_, k) => mesJardin(k + 1)).map(m => `<section class="mes"><h2>${m.n}</h2>${verMes(m.v)}</section>`).join('')}</div></div>`;
   },
 
   reparar() {
@@ -291,7 +307,8 @@ function dibujo(piezas, enlaces) {
   const pisos = Math.ceil(dentro.length / 4), base = Math.floor(dentro.length / pisos), chicos = pisos - dentro.length % pisos;
   const ancho = dentro.map((_, i) => 12 / (i < chicos * base ? base : base + 1));
   const caja = (a, clase, st = '') => `<section class="amb ${clase}"${st}><h2>${enlaces ? `<a href="#${slug(a.id)}">${esc(a.n)}</a>` : esc(a.n)}</h2><div>${piezas(a) || '<p>Nada cargado</p>'}</div></section>`;
-  return `<div class="casa">${en('Techo').map(a => caja(a, 'techo')).join('')}${dentro.map((a, i) => caja(a, 'cuarto', ` style="--s:${ancho[i]};--m:${i === dentro.length - 1 && i % 2 === 0 ? 12 : 6}"`)).join('')}${en('Exterior').map(a => caja(a, 'exterior')).join('')}${en('Jardín').map(a => caja(a, 'jardin')).join('')}</div>`;
+  const afuera = en('Exterior').map(a => caja(a, 'exterior')).join('') + en('Jardín').map(a => caja(a, 'jardin')).join('');
+  return `${quinta() ? `<div class="casa afuera">${afuera}</div>` : ''}<div class="casa">${en('Techo').map(a => caja(a, 'techo')).join('')}${dentro.map((a, i) => caja(a, 'cuarto', ` style="--s:${ancho[i]};--m:${i === dentro.length - 1 && i % 2 === 0 ? 12 : 6}"`)).join('')}${quinta() ? '' : afuera}</div>`;
 }
 
 // Lo que el catálogo sumó después de cargar la casa: tareas nuevas y elementos escritos a mano que ahora tienen guía.
@@ -312,7 +329,7 @@ const ocupados = () => { const o = {}; for (const t of tareas()) if (P.fecha(t.p
 function cargar(lista, msg) {
   const o = ocupados(), ids = lista.map(s => {
     const id = nuevoId(), plan = {};
-    for (const t of TIPO[s.tipo]?.t || []) plan[t.id] = { on: true, prox: P.primera(t, o, norte(), P.hoy(), ritmo()) };
+    for (const t of TIPO[s.tipo]?.t || []) plan[t.id] = { on: true, prox: P.primera(t, o, norte(), P.hoy(), ritmo()), ...estirar(t, s.tipo) };
     poner('items', { id, tipo: s.tipo, nombre: s.nombre.trim() || TIPO[s.tipo]?.n || 'Elemento', amb: s.amb, marca: s.marca || '', plan });
     return id;
   });
@@ -339,7 +356,7 @@ function pintar() {
   if (sx) $('.cinta') && ($('.cinta').scrollLeft = sx);
   if (id) { const e = document.getElementById(id); e?.focus({ preventScroll: true }); try { pos[0] != null && e.setSelectionRange(...pos); } catch { /* select, file */ } }
   const n = S.compras.filter(c => !c.ok).length;
-  $('#nav').innerHTML = NAV.map(([k, t, i]) => `<a href="#${k}"${k === vista || (k === 'casa' && ['agregar', 'ambientes', 'ambiente', 'inicio'].includes(vista)) || (k === 'plan' && ['vencimientos', 'listas'].includes(vista)) || (k === 'reparar' && ['pendientes', 'presupuestos', 'consumo', 'alquiler'].includes(vista)) ? ' aria-current="page"' : ''}>${ico(i)}<span>${t}</span>${k === 'compras' && n ? `<em aria-label="${n} pendientes">${n}</em>` : ''}</a>`).join('');
+  $('#nav').innerHTML = NAV.map(([k, t, i]) => `<a href="#${k}"${k === vista || (k === 'casa' && ['agregar', 'ambientes', 'ambiente', 'inicio'].includes(vista)) || (k === 'plan' && ['vencimientos', 'listas', 'jardin'].includes(vista)) || (k === 'reparar' && ['pendientes', 'presupuestos', 'consumo', 'alquiler'].includes(vista)) ? ' aria-current="page"' : ''}>${ico(i)}<span>${t}</span>${k === 'compras' && n ? `<em aria-label="${n} pendientes">${n}</em>` : ''}</a>`).join('');
 }
 
 function avisar(msg, deshacer) {
@@ -402,7 +419,7 @@ function revisarOferta() {
 const enLista = n => S.compras.some(c => !c.ok && mismo(c.n, n));
 const material = (n, cant, para) => `<li><span>${esc(n)}${cant ? `<small>${esc(cant)}</small>` : ''}</span><button class="link" data-a="sumar" data-n="${esc(n)}" data-c="${esc(cant)}" data-p="${esc(para)}"${enLista(n) ? ' disabled>En la lista' : '>Agregar a compras'}</button></li>`;
 // Urgencias: los pasos primero, sin cuentas ni dificultad en el medio.
-const esUrgencia = id => TEMAS[0].g.includes(id);
+const esUrgencia = id => TEMAS[0].g.includes(id) || id === 'c-vibora';
 const urgencia = r => `<ol class="ya">${r.pasos.map(p => `<li>${esc(p)}</li>`).join('')}</ol><p class="ojo">${ico('triangle-alert')}<span>${esc(r.ojo)}</span></p>
     <h3>Cuándo llamar a alguien</h3><p>${esc(r.llama)}</p>${r.mat.length ? `<h3>Para tener en casa</h3><ul class="mats">${r.mat.map(([n, c]) => material(n, c, 'Urgencias')).join('')}</ul>` : ''}
     ${revisor(r.id).length ? `<p class="nota">Guía general, todavía sin revisar por un ${revisor(r.id)[0]} matriculado.</p>` : ''}`;
@@ -657,6 +674,7 @@ const ACCION = {
     avisar(`${plural(dias.length, 'día', 'días')} con tareas. Abrí el archivo con tu calendario; si cambiás el plan, volvé a pasarlo.`);
   },
   sumaraca(v) { cargar([{ tipo: v, nombre: TIPO[v].n, amb: ambSel }], `${TIPO[v].n}: listo, con su plan.`); },
+  usoquinta(v) { poner('casa', { ...casa(), va: v }); pintar(); },
   tipocasa(v) {
     const antes = casa(), nueva = plantilla(v), previos = ambientes().filter(a => S.items.some(i => i.amb === a.id) || (a.id !== a.uso && a.n !== a.uso));
     if ((antes.tipo || 'casa') === v && antes.ambientes) return;

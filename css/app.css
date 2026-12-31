@@ -318,3 +318,13 @@ summary small { color: var(--gris); font-weight: 400; }
 .band > .hacer { margin-top: 36px; }
 .mensaje { white-space: pre-line; padding: 14px 16px; background: var(--azul2); border-radius: 6px; margin-bottom: 14px; overflow-wrap: anywhere; }
 aside a, .bajada a, .ley a { color: var(--azul); }
+
+/* Quinta y jardín */
+.cuando { font-weight: 600; margin: 0 0 8px; }
+.cuando + .opciones { margin: 0 0 12px; }
+.cuando ~ .nota { margin-bottom: 24px; }
+.ahora { background: var(--azul2); border-radius: 6px; padding: 20px; margin-top: 24px; }
+.ahora h2, .jm h2 { margin-top: 0; }
+.ahora dt, .jm dt { font-weight: 600; }
+.ahora dd, .jm dd { margin: 0 0 12px; }
+@media (max-width: 480px) { .opciones { display: flex; } .opciones button { flex: 1 1 auto; padding: 6px 8px; font-size: 15px; line-height: 1.2; } }

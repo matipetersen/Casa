@@ -14,6 +14,7 @@ export const USOS = ['Living', 'Cocina', 'Dormitorio', 'Baño', 'Lavadero', 'Esc
 export const PLANTILLA = {
   casa: ['Techo', 'Baño', 'Cocina', 'Living', 'Dormitorio', 'Lavadero', 'Cochera', 'Exterior', 'Jardín'],
   depto: ['Living', 'Cocina', 'Dormitorio', 'Baño', 'Balcón'],
+  quinta: ['Jardín', 'Exterior', 'Quincho', 'Techo', 'Cocina', 'Living', 'Dormitorio', 'Baño', 'Lavadero', 'Cochera'],
 };
 const COMUN = ['ventanas', 'persianas', 'puertas', 'paredes', 'pisomadera', 'aire', 'calefactor', 'ventilador', 'interior'];
 export const EXTRA = {
@@ -34,11 +35,12 @@ export const EXTRA = {
 export const COMUNES = {
   casa: ['heladera', 'cocina', 'termotanque', 'aire', 'lavarropas', 'inodoro', 'tablero', 'cubierta'],
   depto: ['heladera', 'cocina', 'termotanque', 'aire', 'lavarropas', 'inodoro', 'tablero', 'ventanas'],
+  quinta: ['jardin', 'arboles', 'canteros', 'frutales', 'huerta', 'arbustos', 'parque', 'pileta', 'parrilla', 'pozoagua', 'bomba', 'septica', 'garrafa', 'maquinas', 'alambrado', 'plagas', 'cubierta', 'heladera', 'termotanque', 'tablero'],
 };
 // Guías donde un error lastima. Se avisa en la ficha hasta que un matriculado las revise: al aprobarlas, se sacan de acá.
 export const REVISAR = {
-  gasista: ['cocina.quemadores', 'cocina.manguera', 'calefactor.service', 'calefon.service', 'termotanque.purgar', 'termotanque.anodo', 'caldera.service', 'caldera.purgar', 'secarropas.conducto', 'r-gas', 'a-calefaccion', 'a-aguacaliente', 'r-horno', 'r-secarropas', 'pellet.service', 'generador.probar', 'r-piloto', 'r-hornalla'],
-  electricista: ['tablero.disyuntor', 'tablero.revision', 'r-termica', 'r-toma', 'r-corte', 'i-lampara', 'extractor.limpiar', 'caloventor.revisar', 'r-termotanque', 'zapatillas.control', 'i-colores', 'i-zapatilla', 'i-pasacables', 'i-luz', 'i-tecla', 'i-enchufe', 'ventilador.limpiar', 'bomba.control', 'generador.probar', 'porton.lubricar', 'solar.limpiar'],
+  gasista: ['cocina.quemadores', 'cocina.manguera', 'calefactor.service', 'calefon.service', 'termotanque.purgar', 'termotanque.anodo', 'caldera.service', 'caldera.purgar', 'secarropas.conducto', 'r-gas', 'a-calefaccion', 'a-aguacaliente', 'r-horno', 'r-secarropas', 'pellet.service', 'generador.probar', 'r-piloto', 'r-hornalla', 'garrafa.control'],
+  electricista: ['tablero.disyuntor', 'tablero.revision', 'r-termica', 'r-toma', 'r-corte', 'i-lampara', 'extractor.limpiar', 'caloventor.revisar', 'r-termotanque', 'zapatillas.control', 'i-colores', 'i-zapatilla', 'i-pasacables', 'i-luz', 'i-tecla', 'i-enchufe', 'ventilador.limpiar', 'bomba.control', 'generador.probar', 'porton.lubricar', 'solar.limpiar', 'c-sinagua'],
   abogado: ['q-quien', 'q-contrato', 'q-pedir', 'q-noresponde', 'q-salir'],
 };
 // Las guías por tema, en el orden en que se muestran. Cada una va en uno solo.
@@ -55,7 +57,9 @@ export const TEMAS = [
   ['Alquiler', 'key-round', 'q-quien q-contrato q-entrar q-pedir q-noresponde q-salir'],
   ['Bichos y plagas', 'bug', 'r-cucarachas r-hormigas r-mosquitos r-roedores r-polillas'],
   ['Mascotas', 'paw-print', 'i-mascota r-pis r-pelos r-pulgas r-rascado'],
-  ['Jardín y auto', 'leaf', 'r-amarilla r-plaga r-cesped r-auto'],
+  ['Plantas y huerta', 'leaf', 'c-elegir c-arbol c-huerta c-riego c-gajos c-compost c-helada r-amarilla r-plaga c-hormigas r-cesped'],
+  ['Quinta y campo', 'tractor', 'c-abrir c-vacia c-sinagua c-vibora'],
+  ['Auto', 'car', 'r-auto'],
 ].map(([n, i, g]) => ({ n, i, g: g.split(' ') }));
 export const revisor = clave => Object.keys(REVISAR).filter(k => REVISAR[k].includes(clave));
 
@@ -378,7 +382,7 @@ export const TIPOS = [
       [['Cepillo para parrilla', '1']])] },
 
   // Jardín. Meses pensados para clima templado del hemisferio sur.
-  { id: 'jardin', n: 'Césped y riego', i: 'sprout', z: 'Jardín', k: 'jardin pasto cesped riego patio parque cortadora aspersor', t: [
+  { id: 'jardin', n: 'Césped y riego', i: 'sprout', z: 'Jardín', k: 'jardin pasto cesped riego patio parque aspersor', t: [
     t('cesped', 'Cortar el pasto', '14d', 1, 60, 'En pleno verano puede hacer falta cada semana.',
       ['Sacá piedras, ramas y juguetes.', 'Cortá solo el tercio superior de la hoja: al ras se seca.', 'En ola de calor, dejalo más alto.', 'Repasá los bordes.', 'Limpiá la máquina apagada y desenchufada.'],
       [], { h: ['Cortadora', 'Bordeadora', 'Antiparras', 'Calzado cerrado'], temp: [9, 5] }),
@@ -451,6 +455,56 @@ export const TIPOS = [
     t('trasplante', 'Trasplantar a una maceta más grande', '24m', 1, 60, 'Si salen raíces por abajo o el agua pasa de largo, ya es hora.',
       ['Elegí una maceta solo 3 a 5 cm más ancha y con agujeros.', 'Sacá la planta sosteniéndola de la base.', 'Aflojá las raíces enroscadas y cortá las podridas.', 'Ponela a la misma altura, completá con sustrato y regá.', 'Dejala una semana sin sol fuerte.'],
       [['Sustrato para macetas', '1 bolsa'], ['Maceta', 'una medida más']], { mes: 9 })] },
+  // Quinta y casa de campo
+  { id: 'parque', n: 'Terreno y pasto alto', i: 'wheat', z: 'Jardín', k: 'terreno pastizal monte desmalezar baldio hectarea', t: [
+    t('desmalezar', 'Desmalezar y bordear', '1m', 2, 180, 'El pasto alto junta ratas, víboras y garrapatas, y en verano prende fuego rápido.',
+      ['Recorré antes a pie: sacá alambres, piedras y botellas, y mirá si hay nidos o animales.', 'Primero, varios metros limpios alrededor de la casa, la leña y el gas.', 'Usá botas altas, pantalón largo, antiparras y protección para los oídos.', 'Cortá en dos pasadas si está muy alto.', 'No quemes lo cortado: picalo para mulch o compost, o pedí el retiro.', 'Si es mucho terreno, dejá zonas altas lejos de la casa para los pájaros y cortá solo los senderos.'],
+      [['Tanza para bordeadora', '1 rollo']], { h: ['Bordeadora o desmalezadora', 'Botas', 'Antiparras', 'Protector auditivo'], temp: [9, 4], ojo: 'Nadie a menos de 15 metros: la desmalezadora tira piedras. No cortes con pasto muy seco y viento: una chispa alcanza.', llama: 'Está más alto que tu cintura, hay pendiente fuerte o son miles de metros: con tractor lo hacen en una mañana.' }),
+    t('fuego', 'Preparar la casa para la temporada de incendios', '12m', 2, 180, 'Hacelo antes de los meses secos de tu zona. En el centro del país suelen ser invierno y primavera: corré la fecha si hace falta.',
+      ['Sacá hojas secas del techo, las canaletas y abajo del deck.', 'Alejá la leña y todo lo que prenda de las paredes.', 'Cortá las ramas bajas y las que tocan el techo.', 'Dejá el pasto corto alrededor de la casa y de la garrafa o el tanque de gas.', 'Comprobá que una manguera llegue a los cuatro costados.', 'Definí por dónde se sale y anotá el teléfono de los bomberos de la zona.'],
+      [], { h: ['Rastrillo', 'Tijera de podar', 'Escalera'], mes: 6, urge: true, ojo: 'Con humo cerca, no te quedes a defender la casa: salí temprano.', llama: 'Hay árboles secos grandes cerca de la casa o ramas contra cables.' })] },
+  { id: 'canteros', n: 'Canteros y flores', i: 'flower', z: 'Jardín', k: 'cantero canteros flores bulbos dalias lirios agapantos gramineas salvias', t: [
+    t('otono', 'Renovar en otoño y plantar bulbos', '12m', 1, 90, 'Lo que plantás ahora echa raíces en invierno y florece solo en primavera.',
+      ['Sacá las anuales de verano que ya terminaron.', 'Dividí las matas grandes de agapantos, lirios y hemerocallis: de una salen varias.', 'Plantá narcisos, fresias y otros bulbos al doble o triple de su alto, con la punta hacia arriba.', 'Sumá pensamientos, caléndulas y conejitos para tener flor en invierno.', 'Tapá la tierra con hojas secas o chips.'],
+      [['Bulbos de flor', '20'], ['Compost', '1 bolsa']], { h: ['Pala de mano', 'Guantes'], mes: 4 }),
+    t('primavera', 'Preparar en primavera', '12m', 1, 90, 'Una mañana ahora ahorra meses de sacar yuyos.',
+      ['Cortá lo seco de las gramíneas y vivaces antes de que broten.', 'Sacá las malezas con raíz.', 'Agregá compost y mezclalo con los primeros centímetros.', 'Sembrá cosmos, zinnias, copetes y girasoles cuando ya no hiele. Vienen en sobre y son lo más barato.', 'Cubrí con 5 cm de mulch, sin tocar los tallos.'],
+      [['Semillas de flores', '3 sobres'], ['Compost', '1 bolsa'], ['Corteza o chips para mulch', 'según superficie']], { h: ['Pala de mano', 'Tijera de podar', 'Guantes'], mes: 9 }),
+    t('mantener', 'Repasar yuyos y flores secas', '14d', 1, 30, 'Poco y seguido.',
+      ['Sacá los yuyos chicos, con la tierra húmeda.', 'Cortá las flores marchitas para que salgan más.', 'Regá profundo si los primeros centímetros están secos.', 'Mirá caracoles y pulgones.'], [], { h: ['Pala de mano', 'Tijera de podar'], temp: [9, 4] })] },
+  { id: 'gallinero', n: 'Gallinero', i: 'egg', z: 'Jardín', k: 'gallinero gallina gallinas pollos ponedoras', t: [
+    t('diario', 'Agua, alimento y huevos', '1d', 1, 10, 'No pueden esperar al fin de semana: si no vivís ahí, alguien tiene que ir todos los días.',
+      ['Cambiá el agua y lavá el bebedero.', 'Reponé el alimento y tapá la bolsa: abierta, trae ratas.', 'Juntá los huevos.', 'Contalas y mirá si alguna está quieta o con las plumas erizadas.', 'Cerralas al anochecer.'], [], { ojo: 'Lavate las manos después: pueden tener salmonella.' }),
+    t('limpieza', 'Limpiar y cambiar la cama', '14d', 1, 45, 'La humedad y el amoníaco las enferman.',
+      ['Sacalas al corral.', 'Humedecé un poco y retirá la cama vieja: va al compost, no directo a las plantas.', 'Mirá grietas y palos por si hay piojillo, sobre todo de noche.', 'Poné viruta o paja seca.', 'Revisá el alambre: que no entren comadrejas ni perros.'],
+      [['Viruta o paja', '1 bolsa']], { h: ['Pala', 'Guantes', 'Barbijo'] })] },
+  { id: 'pozoagua', n: 'Agua de pozo o perforación', i: 'flask-conical', z: 'Exterior', k: 'perforacion aljibe sumergible molino', t: [
+    t('analisis', 'Analizar el agua', '12m', 1, 40, 'El agua de pozo puede tener bacterias, nitratos o arsénico, y no se ve ni se huele.',
+      ['Llamá a un laboratorio de aguas. Preguntá en el municipio o la universidad más cercana: suele ser más barato.', 'Pedí bacteriológico y nitratos todos los años, y arsénico al menos la primera vez.', 'Seguí sus indicaciones para la muestra. El frasco del bacteriológico tiene que ser estéril.', 'Hasta tener el resultado, tomá y cociná con agua envasada.', 'Volvé a analizar si cambia el color, el olor o el gusto, y después de una inundación.'],
+      [], { h: ['Frasco estéril'], urge: true, ojo: 'Hervir mata bacterias, pero no saca nitratos ni arsénico: los concentra. Con bebés o embarazadas no uses agua sin analizar.', llama: 'El análisis da mal: preguntá al laboratorio qué tratamiento sirve. Un filtro común no saca arsénico ni nitratos.' }),
+    t('boca', 'Revisar la boca del pozo', '6m', 1, 20, 'Por ahí entran agua de lluvia, bichos y roedores.',
+      ['Mirá que la tapa cierre bien y no esté rajada.', 'El borde tiene que quedar más alto que el suelo, y el agua de lluvia correr hacia afuera.', 'No guardes cerca combustible, veneno ni fertilizante, ni tengas animales.', 'Fijate dónde está el pozo ciego: cuanto más lejos, mejor.'], [], { ojo: 'Nunca bajes a un pozo ni a un aljibe: el aire de abajo puede matar. Si es ancho, tapa con candado.', llama: 'Está cerca del pozo ciego, la tapa no se puede arreglar o el agua sale con arena: perforista.' })] },
+  { id: 'garrafa', n: 'Garrafas o tanque de gas', i: 'cylinder', z: 'Exterior', k: 'garrafa garrafas zeppelin granel envasado', t: [
+    t('control', 'Controlar conexiones y ubicación', '6m', 1, 20, 'El gas de garrafa pesa más que el aire: si pierde, se junta en el piso.',
+      ['Tiene que estar afuera, parada, a la sombra y ventilada. Nunca en sótano, dormitorio ni placar.', 'Mirá la fecha del flexible y del regulador, y que no estén resecos.', 'Pasá agua con detergente por las uniones: si hace burbujas, cerrá y no la uses.', 'Dejá el alrededor sin pasto alto, hojas ni leña.', 'Cerrala siempre que te vayas.'],
+      [['Regulador de gas para garrafa', '1, solo si está vencido'], ['Flexible para gas aprobado', '1, solo si está vencido']], { h: ['Esponja', 'Detergente'], urge: true, ojo: 'Nunca busques pérdidas con fuego ni acuestes la garrafa. Si hay olor, no toques la luz: abrí, salí y cerrá el gas desde afuera.', llama: 'Hay olor aunque esté todo ajustado, o es un tanque fijo: llamá a la empresa que lo carga o a un gasista.' })] },
+  { id: 'maquinas', n: 'Cortadora, bordeadora y motosierra', i: 'tractor', z: 'Exterior', k: 'cortadora bordeadora desmalezadora motosierra tractorcito sopladora motoguadana', t: [
+    t('arranque', 'Poner a punto para la temporada', '12m', 2, 90, 'La mayoría no arranca por nafta vieja o bujía sucia: el taller cobra por eso.',
+      ['Vaciá la nafta del año pasado y poné nueva.', 'Con el motor frío y la bujía desconectada, limpiá o cambiá filtro de aire y bujía.', '4 tiempos: cambiá el aceite. 2 tiempos: prepará la mezcla que dice el manual.', 'Sacá el pasto pegado de abajo y ajustá los tornillos.', 'Afilá la cuchilla, o cambiala si está torcida.', 'Eléctrica: mirá que el cable no esté pelado.'],
+      [['Bujía', '1, según modelo'], ['Filtro de aire para cortadora', '1, según modelo'], ['Aceite para motor 4 tiempos', '1 L']], { h: ['Llave de bujías', 'Guantes', 'Lima'], mes: 8, ojo: 'Desconectá la bujía o el enchufe antes de tocar la cuchilla. No cargues nafta con el motor caliente.', llama: 'Con nafta y bujía nuevas no arranca, o vibra mucho con la cuchilla bien puesta.' }),
+    t('cuchilla', 'Afilar la cuchilla', '3m', 2, 40, 'Una cuchilla sin filo arranca el pasto: las puntas quedan marrones.',
+      ['Desconectá la bujía o el enchufe.', 'Sacá la cuchilla y marcá qué lado va hacia abajo.', 'Seguí el ángulo original con la lima, igual de los dos lados.', 'Colgala de un clavo por el centro: si se inclina, limá el lado pesado.', 'Volvé a ponerla y ajustá firme.'],
+      [], { h: ['Lima', 'Llave', 'Guantes gruesos'], temp: [10, 4], ojo: 'Nunca la des vuelta con la bujía conectada.', llama: 'La cuchilla está rajada o torcida: no se endereza, se cambia.' }),
+    t('guardar', 'Guardar para el invierno', '12m', 1, 40, 'La nafta se degrada y tapa el carburador.',
+      ['Vaciá el tanque y dejala andar hasta que se apague sola.', 'Limpiá la parte de abajo y dejá secar.', 'Pasá aceite por las partes de metal y la cadena de la motosierra.', 'Batería: guardala a media carga, en un lugar seco.', 'Guardá la nafta en bidón apto, lejos del fuego y del termotanque.'], [], { h: ['Cepillo', 'Trapo'], mes: 5 })] },
+  { id: 'alambrado', n: 'Alambrado, cerco y tranquera', i: 'fence', z: 'Exterior', k: 'alambrado alambre tranquera poste postes boyero', t: [
+    t('recorrer', 'Recorrer y tensar', '6m', 2, 90, 'Un poste flojo hoy son diez metros caídos mañana.',
+      ['Caminá todo el perímetro y anotá postes podridos, alambres cortados y pasos por abajo.', 'Tensá con torniquetes de a poco, sin pasarte.', 'Poste flojo: apisoná alrededor o agregá piedra.', 'Sacá las enredaderas y ramas que hacen peso.', 'Tranquera: ajustá las bisagras, engrasá y probá el candado.'],
+      [['Alambre galvanizado', '1 rollo'], ['Torniquetes para alambrado', 'los que falten'], ['Grasa de litio', '1']], { h: ['Pinza', 'Guantes de cuero', 'Antiparras'], ojo: 'Un alambre tenso que se corta pega como un látigo: antiparras y nunca en línea con él.', llama: 'Hay que cambiar un esquinero o varios postes seguidos: alambrador.' })] },
+  { id: 'camino', n: 'Entrada, camino y zanjas', i: 'route', z: 'Exterior', k: 'zanja zanjas huella alcantarilla ripio pedregullo tosca', t: [
+    t('agua', 'Limpiar zanjas y rellenar pozos', '6m', 2, 120, 'El agua que no corre es la que rompe el camino.',
+      ['Sacá hojas, ramas y barro de zanjas y caños de paso.', 'Mirá en la próxima lluvia por dónde corre y dónde se junta.', 'Pozo: sacá el barro, rellená con cascote y arriba tosca o pedregullo, y apisoná.', 'Dejá el centro un poco más alto que los bordes.', 'Cortá las ramas que tocan los autos o tapan la visión al salir.'],
+      [['Pedregullo o tosca', 'según superficie']], { h: ['Pala', 'Pisón', 'Carretilla'], llama: 'Se inunda siempre en el mismo lugar o hay que rehacer la zanja: con máquina sale en un rato. Si es la calle, corresponde al municipio.' })] },
   { id: 'interior', n: 'Plantas de interior', i: 'vegan', z: 'Living', k: 'interiores potus monstera ficus helecho sansevieria orquidea', t: [
     t('regar', 'Controlar el riego', '7d', 1, 10, 'Se mueren más por exceso de agua que por falta.',
       ['Tocá la tierra: regá solo si los primeros 2 a 3 cm están secos.', 'Suculentas y sansevieria: dejala secar del todo.', 'No dejes agua en el plato.', 'En invierno, espaciá.'], []),
@@ -831,10 +885,50 @@ export const REPARACIONES = [
   ['package-open', 'alquiler salir irse dejar devolver deposito llaves inquilino rescindir multa', t('q-salir', 'Al irte: que te devuelvan el depósito', '', 1, 240, 'Tenés que devolverla como la recibiste, salvo el desgaste normal del uso y del tiempo.',
     ['Avisá por escrito con el tiempo que pide el contrato.', 'Si te vas antes, mirá la multa. En contratos desde fines de diciembre de 2023, la regla general es el 10 % de los alquileres que faltan.', 'Compará con el acta y las fotos de cuando entraste.', 'Tapá agujeros, cambiá lámparas y cueritos, y limpiá a fondo. Las guías de Reparar te sirven para eso.', 'Pintá solo si el contrato lo pide o si dejaste marcas que no son del uso.', 'Filmá la casa vacía y sacá foto de los medidores.', 'Hacé el acta de salida y entregá las llaves contra un recibo firmado con fecha.', 'Dá de baja o pasá los servicios, y pedí el libre deuda de expensas.', 'Pedí el depósito por escrito. Si te descuentan algo, que muestren la factura.'],
     [], { info: true, llama: 'No aceptan las llaves o no devuelven el depósito: es para un abogado o una mediación, con las actas en la mano. Mientras no reciban las llaves, pueden decir que seguís alquilando.' })],
+  // Quinta y campo
+  ['door-open', 'abrir quinta cerrada tiempo cabaña hantavirus ratas excremento limpiar galpon', t('c-abrir', 'Abrir una casa que estuvo cerrada', '', 1, 90, 'Donde anduvieron ratones de campo puede haber hantavirus. Se contagia al respirar el polvo.',
+    ['Abrí puertas y ventanas y quedate afuera una hora.', 'Entrá con guantes y barbijo N95. No barras, no aspires y no sacudas.', 'Mojá pisos, muebles y sobre todo los excrementos con una parte de lavandina en nueve de agua. Dejala actuar 30 minutos.', 'Juntá con trapo o papel húmedo, en doble bolsa cerrada.', 'Prendé la luz general y mirá que no haya cables comidos. Después el agua, y dejala correr en cada canilla.', 'Antes de prender el gas, mirá que no haya nidos en las rejillas ni en los caños de salida.', 'Sacudí afuera zapatos, camas y ropa: puede haber arañas o alacranes.'],
+    [['Lavandina', '1 L'], ['Barbijo N95', '1 por persona'], ['Guantes de látex', '1 par']], { info: true, ojo: 'No mezcles lavandina con detergentes ácidos ni amoníaco.', llama: 'Tenés fiebre, dolor muscular o falta de aire en las semanas siguientes: andá a la guardia y contá que estuviste en un lugar con roedores.' })],
+  ['skull', 'vibora yarara serpiente mordedura picadura campo alacran araña', t('c-vibora', 'Mordedura de víbora', '', 4, 5, 'El único tratamiento es el suero, y lo ponen en el hospital. Cuanto antes, mejor.',
+    ['Alejate de la víbora. No intentes matarla ni agarrarla: con una foto de lejos alcanza.', 'Llamá a emergencias o salí ya a la guardia más cercana. Preguntá en el camino si tienen suero antiofídico.', 'Que no camine ni corra: llevalo quieto.', 'Sacale anillos, reloj y calzado, porque se hincha.', 'Lavá con agua y jabón, sin frotar, y anotá la hora.'],
+    [], { ojo: 'No hagas torniquete, no cortes, no chupes, no pongas hielo ni alcohol.', llama: 'Siempre, aunque no duela: los síntomas pueden tardar. También con alacranes y arañas, sobre todo en chicos.' })],
+  ['gauge', 'bomba pozo sin agua no tira no sube sumergible presurizadora quinta', t('c-sinagua', 'La bomba no tira agua', '', 2, 40, 'Muchas veces es la térmica, el flotante o que perdió el cebado.',
+    ['Mirá la térmica de la bomba. Si salta otra vez al subirla, no insistas.', 'Fijate si el tanque ya está lleno: el flotante la corta.', 'Mirá el flotante del tanque: puede estar trabado o enganchado.', 'De superficie: cortá la luz, sacá el tapón de cebado, llenala de agua hasta que rebalse, cerrá y probá.', 'Si pierde el cebado seguido, falla la válvula de retención o entra aire por una unión.', 'Sumergible: si hay luz y no suena ni sube agua, hay que sacarla.'],
+    [['Válvula de retención', '1, según medida'], ['Flotante eléctrico para tanque', '1']], { h: ['Llave', 'Balde', 'Buscapolo'], ojo: 'Cortá la térmica antes de tocarla. No la dejes andar en seco: se quema en minutos.', llama: 'La térmica vuelve a saltar, es sumergible o bajó el nivel del pozo.' })],
+  ['cctv', 'seguridad robo quinta vacia casa sola cerrar fin de semana', t('c-vacia', 'Dejar la casa sola sin sorpresas', '', 1, 60, 'Lo que más caro sale es el agua, el fuego y que se note que no hay nadie.',
+    ['Cerrá la llave general de agua, y el gas.', 'Bajá las térmicas que no uses. Dejá la de la heladera, la alarma o la bomba de la pileta.', 'No dejes herramientas ni escaleras afuera: sirven para entrar.', 'Pedile a un vecino que mire y que junte lo que dejen en la entrada.', 'Una luz con fotocélula o timer cuesta poco y ayuda.', 'Una cámara con chip de celular sirve si no hay internet. Probala desde lejos.', 'Preguntá al seguro si cubre una casa que no se habita todo el año: muchas pólizas no.'],
+    [['Fotocélula para lámpara', '1'], ['Cámara de seguridad con chip 4G', '1']], { info: true, llama: 'Encontrás la puerta forzada: no entres, llamá a la policía desde afuera.' })],
+  // Plantas
+  ['trees', 'que plantar elegir plantas sol sombra seco viento jardin bajo mantenimiento nativas', t('c-elegir', 'Qué plantar según el lugar', '', 1, 30, 'La planta barata es la que no se muere. Mirá primero el lugar, después el vivero.',
+    ['Anotá cuántas horas de sol da ahí, y si se seca o se encharca.', 'Mirá qué anda bien en lo de tus vecinos: es la mejor prueba.', 'Comprá chico: prende mejor, cuesta mucho menos y alcanza a la grande en pocos años.', 'Plantá en grupos de tres o cinco iguales, no una de cada una.', 'Para una casa que ves cada tanto, elegí lo que aguanta sin riego después del primer verano.'],
+    [], { info: true, tabla: [['Pleno sol y poca agua', 'Lavanda, romero, salvias, gauras, gramíneas (stipa, cortadera), agaves, santa rita donde no hiela.'], ['Sombra', 'Clivias, helechos, hortensias (piden agua), aspidistra, acanto.'], ['Se encharca', 'Ceibo, sauce criollo, papiro, juncos, lirio amarillo.'], ['Viento', 'Una cortina de arbustos mezclados frena mejor que un muro: tala, coronillo, cina cina, eleagnus.'], ['Nativas de la región pampeana', 'Tala, coronillo, espinillo, ceibo, lantanas, salvias. Se adaptan al clima y traen pájaros y mariposas.'], ['Con mascotas o chicos', 'Evitá adelfa (laurel de jardín), cica, ricino, floripondio y lirios. Son tóxicas.']], llama: 'Vas a plantar mucho o cambiar niveles: una visita de un paisajista o ingeniero agrónomo cuesta menos que replantar.' })],
+  ['shovel', 'plantar arbol donde distancia casa raices sombra quinta', t('c-arbol', 'Dónde poner un árbol', '', 1, 30, 'Es lo único del jardín que no se corrige fácil.',
+    ['Buscá cuánto mide de adulto, alto y ancho.', 'Como regla práctica, separalo de la casa al menos la mitad de ese ancho. Si es muy grande, su alto.', 'Sauces, álamos, ficus y eucaliptos: bien lejos de caños, pozo ciego, pileta y paredes.', 'Para sombra en verano y sol en invierno, uno de hoja caduca del lado norte u oeste.', 'Contra el viento frío, uno de hoja perenne del lado sur.', 'Nada que crezca alto abajo de cables.', 'Plantalo en invierno si viene a raíz desnuda. En maceta, también en otoño.', 'Si hay animales o liebres, protegé el tronco con una malla.'],
+    [['Tutor de madera', '1 por árbol']], { info: true, ojo: 'Los puntos cardinales son para el hemisferio sur: en el norte se invierten.', llama: 'Ya hay un árbol grande pegado a la casa: antes de sacarlo, un arborista. Sacarlo de golpe también puede mover el suelo.' })],
+  ['sprout', 'empezar huerta primera vez que sembrar donde cantero verdura', t('c-huerta', 'Empezar una huerta', '', 1, 180, 'Empezá con dos metros cuadrados. Grande se abandona en enero.',
+    ['Elegí un lugar con seis horas de sol y cerca de una canilla.', 'Marcá canteros de hasta 1,20 m de ancho, para llegar al medio sin pisar.', 'Sacá el pasto, aflojá la tierra con laya u horquilla sin darla vuelta, y sumá compost.', 'Arrancá con lo fácil: lechuga, rúcula, acelga, rabanito y aromáticas.', 'Mirá en Plan, Jardín qué se siembra este mes.', 'Cubrí con pasto seco: baja mucho el riego.', 'Si vas solo los fines de semana, elegí acelga, zapallo, ajo, habas y romero, con goteo.', 'Cercala si hay perros, gallinas o liebres.'],
+    [['Semillas de huerta', '5 sobres'], ['Compost', '2 bolsas']], { info: true, llama: 'El terreno fue taller, basural o depósito: hacé analizar la tierra antes de comer lo que crezca, o usá cajones con tierra comprada.' })],
+  ['scissors', 'gajo esqueje reproducir multiplicar plantas gratis ahorrar dividir mata', t('c-gajos', 'Sacar plantas gratis: gajos y división', '', 1, 40, 'Un vecino con jardín vale más que un vivero.',
+    ['Gajo: cortá una punta sana de 10 a 15 cm, sin flor, abajo de un nudo.', 'Sacá las hojas de la mitad de abajo.', 'Clavala en mezcla húmeda de tierra y arena, a media sombra. No la tires para ver si prendió.', 'Mantené la humedad con una botella cortada encima. En uno o dos meses hay raíz.', 'Fácil en primavera y verano: malvón, romero, lavanda, salvias, hortensia, potus.', 'En invierno, con ramas sin hojas de unos 25 cm: rosal, higuera, vid, sauce, álamo.', 'División: en otoño o fines del invierno, sacá la mata con pala y partila con raíces. Sirve para agapantos, lirios, clivias y gramíneas.', 'Suculentas: dejá secar el corte unos días antes de plantar.'],
+    [['Arena gruesa', '1 bolsa'], ['Macetas chicas', '10']], { info: true, llama: 'La planta madre tiene manchas o bichos: no saques gajos, te llevás el problema.' })],
+  ['recycle', 'compost compostera abono hojas secas basura organica olor', t('c-compost', 'Hacer compost', '', 1, 30, 'Es abono gratis y menos bolsas de basura.',
+    ['Elegí un rincón a media sombra, sobre la tierra.', 'Por cada balde de restos frescos, poné dos de secos: hojas, ramitas, cartón sin tinta.', 'Tapá siempre lo fresco con seco: así no hay moscas ni olor.', 'Tiene que estar húmedo como una esponja escurrida.', 'Removelo cada dos o tres semanas.', 'Está listo cuando es oscuro, suelto y huele a tierra. Tarda entre tres y seis meses, más en invierno.'],
+    [['Compostera', '1, o un cajón de pallets']], { info: true, ojo: 'No pongas carne, lácteos, aceite, caca de perro o gato, ni plantas enfermas.', llama: 'Huele podrido: le sobra agua, agregá secos y remové. Si aparecen ratas, cerralo con malla metálica fina.' })],
+  ['droplets', 'regar plantas ausente vacaciones semana goteo riego automatico quinta finde', t('c-riego', 'Regar cuando no estás', '', 2, 120, 'Un goteo con programador a pilas se arma en una tarde y no necesita electricista.',
+    ['Poné en la canilla: programador, filtro, regulador de presión y la manguera de goteo.', 'Pasá la manguera junto a cada planta y tapala con mulch.', 'Probalo un día entero antes de irte: mirá que llegue a la última.', 'Programá pocas veces y largo, a la madrugada.', 'Cambiá las pilas al empezar la temporada.', 'Solo macetas: juntalas a la sombra. Un hilo grueso de algodón desde un balde alcanza para varios días.', 'Si cerrás el agua al irte, dejá una derivación solo para el riego.'],
+    [['Programador de riego a pilas', '1'], ['Kit de riego por goteo', '1'], ['Filtro para riego', '1']], { info: true, ojo: 'Un caño que se suelta con la casa vacía puede vaciar el tanque o el pozo: ajustá con abrazaderas.', llama: 'Querés regar todo el parque con aspersores: ahí hay que calcular caudal y presión.' })],
+  ['snowflake', 'helada proteger plantas frio invierno quemada', t('c-helada', 'Proteger las plantas de la helada', '', 1, 30, 'Noche despejada, sin viento y con menos de 3 °C: puede helar a ras del suelo.',
+    ['Mové las macetas contra una pared o bajo techo.', 'Tapá a la tarde con manta antihelada o tela, sin que apoye en las hojas, y destapá a la mañana.', 'Nada de nailon apoyado: donde toca, quema.', 'Regá la tierra al mediodía anterior: húmeda guarda más calor.', 'Cubrí el pie con 5 a 10 cm de hojas.', 'Si se quemó, no podes todavía. Esperá a la primavera: lo seco protege lo de abajo.'],
+    [['Manta antihelada', 'según superficie']], { info: true, llama: 'Es un cítrico o una palta joven y se secó hasta la base: rascá la corteza. Si está verde abajo, rebrota.' })],
+  ['bug', 'hormigas negras cortadoras hojas comen plantas hormiguero jardin quinta rosal', t('c-hormigas', 'Hormigas que cortan las hojas', '', 1, 40, 'Pelan un rosal en una noche. Sirve atacar el hormiguero, no la fila.',
+    ['Seguí el camino al atardecer hasta encontrar la boca.', 'Poné cebo granulado al costado del camino, no adentro ni encima.', 'Ponelo con tiempo seco y sin tocarlo: si se moja o huele a mano, no lo llevan.', 'No eches aerosol a la vez: dejan de llevar el cebo.', 'Mientras tanto, protegé el tronco con una banda pegajosa.', 'Volvé a mirar en una o dos semanas.'],
+    [['Cebo hormiguicida granulado', '1'], ['Banda pegajosa para troncos', '1']], { h: ['Guantes'], ojo: 'Es veneno: ponelo donde no lleguen perros, gallinas ni chicos, en un portacebo. No cerca del pozo de agua.', llama: 'Hay muchas bocas y vuelven todos los meses.' })],
 ].map(([i, k, r]) => ({ ...r, i, k }));
 
 // Listas por ocasión. El texto de cada punto es su identificador: si cambia, se destilda.
 export const LISTAS = [
+  { id: 'llegar', n: 'Al llegar a la quinta', i: 'sun', quinta: true, p: ['Mirar puertas y ventanas antes de entrar', 'Abrir todo y ventilar', 'Buscar rastros de ratones: no barrer en seco', 'Subir las térmicas y probar el disyuntor', 'Abrir el agua y dejarla correr en cada canilla', 'Oler antes de abrir el gas, y mirar la llama', 'Recorrer el jardín: ramas caídas, riego y bichos', 'Medir cloro y pH de la pileta y mirar el cerco'] },
+  { id: 'cerrar', n: 'Al irte de la quinta', i: 'house', quinta: true, p: ['Cerrar el gas en la garrafa o el medidor', 'Cerrar la llave de agua, menos la del riego', 'Apagar bien la parrilla y el hogar, con agua', 'Bajar las térmicas que no hagan falta', 'Llevarse la basura y la comida abierta', 'Programar el riego y mirar las pilas', 'Echar agua en rejillas y sifones, para que no suba olor', 'Vaciar baldes y todo lo que junte agua', 'Guardar herramientas, escaleras y reposeras', 'Cerrar el cerco de la pileta', 'Trabar ventanas, puertas y tranquera', 'Avisar a un vecino'] },
   { id: 'viaje', n: 'Antes de irte de viaje', i: 'luggage', p: ['Cerrar la llave general de agua', 'Cerrar la llave de gas', 'Desenchufar todo menos la heladera', 'Sacar la basura y la comida que se vence', 'Trabar ventanas, persianas y puertas', 'Probar la alarma y las cámaras', 'Vaciar recipientes con agua en patio y balcón', 'Dejar resueltas plantas y mascotas', 'Dejar llaves y teléfonos a alguien de confianza', 'Pagar o programar lo que vence mientras no estás'] },
   { id: 'invierno', n: 'Antes del invierno', i: 'thermometer-snowflake', p: ['Service de gasista a calefactores, calefón o caldera', 'Probar los detectores de monóxido y humo', 'Comprobar que las rejillas de ventilación estén libres', 'Limpiar canaletas y rejillas del techo', 'Revisar membrana, tejas y grietas', 'Cambiar burletes gastados', 'Purgar los radiadores', 'Aislar los caños expuestos, si hay heladas', 'Tapar o tratar la pileta'] },
   { id: 'verano', n: 'Antes del verano', i: 'sun', p: ['Lavar los filtros del aire y pedir el service', 'Limpiar y ajustar los ventiladores', 'Revisar mosquiteros', 'Vaciar recipientes con agua', 'Limpiar los burletes y el condensador de la heladera', 'Limpiar el tanque de agua', 'Poner a punto la pileta y su cerco', 'Revisar el riego'] },
@@ -929,16 +1023,16 @@ for (const r of REPARACIONES) r.llama ||= LLAMA[r.id] || '';
 // A quién llamar por cada cosa. Vale para un elemento entero o para una guía puntual, que manda.
 export const OFICIOS = { plomero: 'Plomero', gasista: 'Gasista', electricista: 'Electricista', albanil: 'Albañil', tecnico: 'Técnico de electrodomésticos', carpintero: 'Carpintero', pintor: 'Pintor', cerrajero: 'Cerrajero', jardinero: 'Jardinero', mecanico: 'Mecánico', otro: 'Otros' };
 const HACE = {
-  plomero: 'tanque griferia inodoro desagues silicona filtroagua termosolar ablandador pileta bomba cloaca septica termotanque lavarropas.mangueras r-canilla r-inodoro r-tapado r-destapar r-cloaca r-silicona r-perdida r-presion r-olor r-sifon r-patio r-turbia i-canilla',
-  gasista: 'cocina calefactor calefon caldera hogar pellet r-piloto r-hornalla r-gas r-horno',
+  plomero: 'pozoagua c-sinagua tanque griferia inodoro desagues silicona filtroagua termosolar ablandador pileta bomba cloaca septica termotanque lavarropas.mangueras r-canilla r-inodoro r-tapado r-destapar r-cloaca r-silicona r-perdida r-presion r-olor r-sifon r-patio r-turbia i-canilla',
+  gasista: 'garrafa cocina calefactor calefon caldera hogar pellet r-piloto r-hornalla r-gas r-horno',
   electricista: 'solar tablero ventilador alarma zapatillas smart generador porton detector r-termica r-toma r-corte r-termotanque i-lampara extractor caloventor i-colores i-zapatilla i-pasacables i-luz i-enchufe i-tecla i-mesh i-cables i-hdmi wifi r-internet',
-  albanil: 'cubierta canaletas fachada paredes parrilla r-humedad r-condensacion r-cimientos r-cemento r-azulejo r-pastina',
+  albanil: 'camino cubierta canaletas fachada paredes parrilla r-humedad r-condensacion r-cimientos r-cemento r-azulejo r-pastina',
   tecnico: 'heladera campana lavavajillas aire lavarropas secarropas freezer microondas cafetera aspiradora r-aire r-airenoprende r-lavarropas r-heladera r-lavavajillas i-burlete r-microondas r-secarropas r-lavaolor r-aspiradora r-cafetera pava freidora deshumidificador compu',
   carpintero: 'ventanas persianas puertas pisomadera deck r-puerta r-alacena r-mesa r-ruido r-cajon r-piso r-persiana r-mosquitero i-colgar i-cortina mosquiteros sillones',
   pintor: 'r-agujero i-pintar',
   cerrajero: 'r-cerradura',
-  jardinero: 'jardin frutales rosales arbustos arboles trepadoras macetas interior huerta r-amarilla r-plaga r-cesped',
-  mecanico: 'auto r-auto',
+  jardinero: 'parque canteros c-hormigas jardin frutales rosales arbustos arboles trepadoras macetas interior huerta r-amarilla r-plaga r-cesped',
+  mecanico: 'maquinas auto r-auto',
 };
 const QUIEN = Object.fromEntries(Object.entries(HACE).flatMap(([o, l]) => l.split(' ').map(x => [x, o])));
 export const oficio = clave => QUIEN[clave] || QUIEN[String(clave).split('.')[0]] || 'otro';
@@ -950,4 +1044,20 @@ export const APARATOS = [
   ['Secarropas', 2500, 1, 12, 'a-lavado'], ['Horno eléctrico', 1500, 0.5, 12, ''], ['Freidora de aire', 1500, 0.5, 15, ''], ['Pava eléctrica', 2000, 0.25, 30, ''],
   ['Microondas', 1200, 0.25, 30, ''], ['Lavavajillas', 1000, 1, 20, 'a-lavado'], ['Freezer', 60, 24, 30, 'a-heladera'], ['Tele', 100, 5, 30, 'a-fantasma'],
   ['Computadora', 150, 6, 22, 'a-fantasma'], ['Router y módem', 12, 24, 30, 'a-fantasma'], ['Ventilador', 60, 8, 30, ''], ['10 lámparas LED', 90, 5, 30, ''], ['Bomba de agua', 550, 0.5, 30, ''], ['Plancha', 1000, 1, 6, ''],
+];
+
+// Qué sembrar y plantar, por mes de clima templado del hemisferio sur. [siembra, plantas, cuidados]
+export const JARDIN = [
+  ['Brócoli, coliflor y repollo en almácigo. Zanahoria, remolacha y chauchas en el lugar.', 'Mejor no plantar con calor fuerte. Hacé gajos de malvón, hortensia y salvias.', 'Regá temprano y profundo. Cortá el pasto más alto. Sacá flores marchitas.'],
+  ['Acelga, zanahoria, remolacha, perejil y achicoria. Repollo y brócoli en almácigo.', 'Pasá a su lugar lo que hiciste en almácigo, al atardecer.', 'Mirá arañuela y pulgones. Encargá los bulbos de otoño.'],
+  ['Acelga, espinaca, lechuga, rúcula, rabanito y zanahoria. Cebolla en almácigo.', 'Buen mes para arbustos y árboles en maceta. Empezá con los bulbos.', 'Resembrá los claros del césped. Juntá semillas de tus flores.'],
+  ['Habas, espinaca, lechuga, rúcula y ajo.', 'Narcisos, fresias y tulipanes. Pensamientos, caléndulas y conejitos.', 'Dividí agapantos y lirios. Guardá las hojas secas para el compost.'],
+  ['Ajo, habas, arvejas y espinaca.', 'Arbustos y cercos en maceta. Últimos bulbos.', 'Prepará la protección contra heladas. Vaciá el riego si hiela fuerte.'],
+  ['Arvejas y habas.', 'Árboles, frutales y rosales a raíz desnuda: salen mucho más baratos.', 'Tratamiento de invierno a los frutales. No podes lo que quemó la helada.'],
+  ['Arvejas. Tomate, morrón y berenjena en almácigo, adentro o bajo vidrio.', 'Seguí con árboles, frutales y rosales a raíz desnuda. Gajos de higuera y vid.', 'Podá frutales y rosales, en un día seco.'],
+  ['Zanahoria, acelga, lechuga, rabanito y papa. Tomate y morrón en almácigo.', 'Último mes para raíz desnuda. Dalias, si ya no hiela.', 'Podá hortensias y enredaderas. Poné a punto la cortadora.'],
+  ['Lechuga, remolacha, perejil y papa. Albahaca y zapallito en almácigo.', 'Aromáticas, cítricos y santa rita, después de la última helada.', 'Fertilizá el césped. Sacá yuyos antes de que semillen. Podá apenas los cítricos.'],
+  ['Zapallo, zapallito, maíz, chauchas, pepino, melón y albahaca.', 'Pasá a la tierra tomate, morrón y berenjena. Cosmos, zinnias, copetes y girasoles.', 'Poné mulch y probá el riego. Atá las enredaderas.'],
+  ['Maíz, chauchas, pepino, zapallito, sandía y albahaca.', 'Últimos tomates. Batata en gajos.', 'Raleá los frutales. Podá azaleas y lo que ya floreció. Sacá brotes del tomate.'],
+  ['Maíz, chauchas y zapallito. Repollo en almácigo.', 'Solo lo que puedas regar todos los días.', 'Dejá el riego automático antes de las vacaciones. Cosechá ajo y cebolla.'],
 ];

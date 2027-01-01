@@ -27,7 +27,7 @@ const EXTRA = {
   Lavadero: ['griferia', 'desagues', 'ventanas'],
   Escritorio: [...COMUN, 'instrumentos', 'wifi', 'smart', 'zapatillas', 'compu', 'caloventor', 'mosquiteros'],
   Balcón: ['macetas', 'desagues', 'parrilla', 'deck', 'cubierta', 'ventanas', 'plagas'],
-  Quincho: ['parrilla', 'heladera', 'freezer', 'griferia', 'desagues', 'deck', 'matafuego', 'ventilador', 'plagas'],
+  Quincho: ['hierro', 'cuchillos', 'madera', 'parrilla', 'heladera', 'freezer', 'griferia', 'desagues', 'deck', 'matafuego', 'ventilador', 'plagas'],
   Pasillo: ['puertas', 'paredes', 'tablero', 'detector', 'matafuego', 'alarma'],
   Cochera: ['matafuego'], Exterior: ['macetas', 'desagues'],
   Otro: COMUN,
@@ -51,6 +51,7 @@ const TEMAS = [
   ['Agua y desagües', 'droplets', 'r-canilla r-inodoro r-destapar r-tapado r-sifon r-presion r-olor r-cloaca r-patio r-turbia i-canilla'],
   ['Electricidad', 'zap', 'r-termica r-toma i-zapatilla i-colores i-lampara i-pasacables i-luz i-enchufe i-tecla'],
   ['Electrodomésticos', 'washing-machine', 'r-heladera i-burlete r-lavarropas r-lavaolor r-secarropas r-lavavajillas r-hornalla r-horno r-microondas r-cafetera r-aspiradora'],
+  ['Cocina: ollas, filos y mate', 'chef-hat', 'k-afilar k-tijera k-oxido k-cuidar k-quemada k-tabla k-mate k-moka'],
   ['Frío y calor', 'thermometer', 'r-aire r-airenoprende r-termotanque r-piloto'],
   ['Paredes, pisos y humedad', 'paint-roller', 'r-agujero r-humedad r-condensacion r-cimientos i-pintar r-azulejo r-pastina r-silicona r-piso r-cemento'],
   ['Puertas, ventanas y muebles', 'door-open', 'r-puerta r-cerradura r-alacena r-cajon r-persiana r-mosquitero r-vidrio i-colgar i-cortina r-mesa r-ruido'],
@@ -127,6 +128,37 @@ const TIPOS = [
     t('carbon', 'Cambiar filtro de carbón', '6m', 1, 10, 'Solo si la campana recircula aire: el carbón se satura y no se lava.',
       ['Buscá el modelo en la etiqueta interior.', 'Girá o destrabá el filtro viejo.', 'Colocá el nuevo hasta que trabe.'],
       [['Filtro de carbón para campana', '1, según modelo']])] },
+  // Lo que se usa para cocinar
+  { id: 'hierro', n: 'Sartenes y ollas de hierro', i: 'egg-fried', z: 'Cocina', k: 'sarten sartenes provoletera bifera curado', t: [
+    t('curar', 'Renovar el curado', '6m', 1, 90, 'El curado es aceite horneado: evita el óxido y hace que no se pegue. Si la usás seguido y está negra y pareja, salteala.',
+      ['Fijate que sea hierro sin esmalte. La esmaltada, de color, no se cura.', 'Lavala con agua caliente, poco detergente y cepillo. Secala al fuego unos minutos.', 'Pasale una capa muy fina de aceite de girasol, por dentro, por fuera y en el mango.', 'Sacá todo el sobrante con papel, como si te hubieras equivocado. Si queda gruesa, queda pegajosa.', 'Horno a 220 °C, boca abajo, una hora. Poné una bandeja abajo.', 'Apagá y dejala enfriar adentro. Para un negro más parejo, repetí dos o tres veces.'],
+      [['Cepillo para hierro fundido', '1']], { h: ['Papel de cocina'], ojo: 'Abrí la ventana, porque larga humo. Pesa y quema: manopla de verdad, no un repasador. Si el mango es de madera o plástico, no va al horno.', llama: 'Está rajada o se bambolea en el fuego plano: no tiene arreglo y puede partirse caliente.' })] },
+  { id: 'cuchillos', n: 'Cuchillos y tijeras', i: 'slice', z: 'Cocina', k: 'cuchillo cuchillos cuchilla cuchillas facon chaira', t: [
+    t('asentar', 'Asentar el filo con chaira', '1m', 1, 5, 'La chaira no afila: endereza el filo que se dobló con el uso. Alarga meses el afilado.',
+      ['Apoyá la punta de la chaira en una tabla, con el mango hacia arriba.', 'Apoyá el cuchillo con una inclinación de unos 20 grados, más o menos dos monedas bajo el lomo.', 'Bajá de la base a la punta, sin apretar.', 'Cinco pasadas por lado, alternando.', 'Limpialo y secalo antes de usarlo.'],
+      [['Chaira', '1']], { ojo: 'Movete despacio y siempre lejos de los dedos. Los de cerámica y los serruchados no van con chaira.', llama: 'Después de asentarlo sigue sin cortar: necesita piedra.' }),
+    t('afilar', 'Afilar con piedra', '4m', 2, 40, 'Un cuchillo sin filo es más peligroso, porque hay que apretar y se resbala.',
+      ['Mirá la guía «Afilar un cuchillo» en Reparar, que va paso a paso.', 'Empezá por el más barato hasta agarrarle la mano.', 'Terminá con la prueba del papel: tiene que cortar una hoja sin engancharse.', 'Guardalos en taco, imán o funda. Sueltos en el cajón pierden el filo y cortan.'],
+      [['Piedra de afilar doble cara', '1, grano 1000 y 3000 o más'], ['Barra magnética para cuchillos', '1']], { h: ['Trapo húmedo'], llama: 'Tiene muescas, perdió la punta o es serruchado: un afilador te cobra poco y lo deja parejo.' })] },
+  { id: 'ollas', n: 'Ollas y antiadherentes', i: 'cooking-pot', z: 'Cocina', k: 'olla ollas cacerola cacerolas antiadherente teflon wok', t: [
+    t('revisar', 'Ajustar mangos y mirar el antiadherente', '6m', 1, 20, 'Un mango flojo vuelca agua hirviendo.',
+      ['Con la olla fría, ajustá los tornillos de mangos y tapas.', 'Si el mango va remachado y se mueve, dejá de usarla.', 'Apoyala vacía en la mesada: si baila, calienta disparejo.', 'Antiadherente: si está muy rayado, se descascara o todo se pega, cambialo.', 'Sacá la grasa marrón de afuera con pasta de bicarbonato. En aluminio no, porque lo oscurece.', 'Al apilarlas, poné un paño o un separador entre una y otra.'],
+      [['Separadores para sartenes', '1 juego']], { h: ['Destornillador', 'Esponja no abrasiva'], ojo: 'No calientes un antiadherente vacío: recalentado larga vapores que irritan, y matan a los pájaros de la casa.', llama: 'El remache está flojo o el fondo se está despegando: no se arregla, se reemplaza.' })] },
+  { id: 'express', n: 'Olla a presión', i: 'timer', z: 'Cocina', k: 'express marmicoc', t: [
+    t('valvula', 'Revisar válvulas y junta', '6m', 1, 20, 'Si la salida de vapor está tapada, la presión no tiene por dónde salir.',
+      ['Con la olla fría y abierta, sacá la junta. Buscá grietas, partes duras o estiradas.', 'Mirá a trasluz el caño de salida de vapor: tiene que pasar la luz. Destapalo con un alambre fino y agua.', 'Fijate que la válvula de seguridad se mueva y no tenga restos pegados.', 'Lavá todo con agua y detergente y secá.', 'Armala y probala solo con dos vasos de agua: el vapor sale por la válvula, no por el borde.'],
+      [['Junta para olla a presión', '1, según marca y medida']], { h: ['Alambre fino'], urge: true, ojo: 'Nunca la llenes más de dos tercios; con legumbres o arroz, la mitad. No la abras a la fuerza: esperá a que no salga nada de vapor.', llama: 'La tapa no cierra bien, está golpeada o la válvula no se mueve: no la uses. Hay locales que venden los repuestos originales.' }),
+    t('junta', 'Cambiar la junta', '24m', 1, 10, 'La goma se endurece y deja de sellar. El plazo exacto está en el manual.',
+      ['Anotá marca, modelo y litros: están en el fondo o en la tapa.', 'Comprá la junta original, no una parecida.', 'Sacá la vieja, limpiá el canal y poné la nueva sin torcerla.', 'Probala con agua antes de cocinar.'],
+      [['Junta para olla a presión', '1, según marca y medida']], {})] },
+  { id: 'madera', n: 'Tablas y cucharas de madera', i: 'salad', z: 'Cocina', k: 'picar cucharas', t: [
+    t('aceitar', 'Lijar y aceitar', '3m', 1, 20, 'La madera seca se raja y guarda olor.',
+      ['Lavala con agua caliente y detergente, y dejala secar parada un día entero.', 'Si está áspera, lijá a favor de la veta y sacá el polvo.', 'Pasá aceite mineral apto para alimentos en todas las caras, también los bordes.', 'Dejalo toda la noche y sacá el sobrante con un paño.'],
+      [['Aceite mineral para madera', '1, apto para alimentos'], ['Lija grano 180', '1 hoja']], { h: ['Paño'], ojo: 'No uses aceite de cocina: se pone rancio. Nunca la dejes en remojo ni en el lavavajillas. Un trapo con aceite de lino puede prenderse solo: secalo extendido.', llama: 'Tiene rajas o surcos profundos que no salen con lija: ahí quedan bacterias, cambiala.' })] },
+  { id: 'licuadora', n: 'Licuadora, procesadora y batidora', i: 'blend', z: 'Cocina', k: 'licuadora procesadora batidora mixer minipimer multiprocesadora', t: [
+    t('limpiar', 'Limpiar y mirar junta y cuchillas', '3m', 1, 20, 'Abajo de la cuchilla queda comida, y por la junta vencida entra líquido al motor.',
+      ['Desenchufala.', 'Desarmá la base del vaso y sacá la cuchilla y la junta.', 'Lavá todo y buscá moho debajo de la junta.', 'Cambiá la junta si está aplastada, dura o pierde.', 'Girá la cuchilla a mano, con cuidado: tiene que ir suave y sin juego.', 'Pasá un paño apenas húmedo por el motor. Nunca abajo del agua.'],
+      [['Junta para licuadora', '1, según modelo']], { h: ['Cepillo de dientes'], ojo: 'Nunca metas la mano con el aparato enchufado. Con líquido caliente, llená un tercio y dejá salir el vapor: la tapa puede volar.', llama: 'Hay olor a quemado, chispas o la cuchilla no gira con el motor andando. Comparalo con el precio de una nueva.' })] },
   { id: 'lavavajillas', n: 'Lavavajillas', i: 'utensils', z: 'Cocina', k: 'lavavajillas lavaplatos', t: [
     t('filtro', 'Limpiar filtro y brazos', '1m', 1, 15, 'Si lava mal, casi siempre es el filtro.',
       ['Sacá la bandeja inferior y girá el filtro para extraerlo.', 'Lavalo bajo la canilla con cepillo blando.', 'Destapá los orificios de los brazos con un palillo.', 'Reponé sal y abrillantador si tu modelo los usa.'],
@@ -925,6 +957,31 @@ const REPARACIONES = [
   ['bug', 'hormigas negras cortadoras hojas comen plantas hormiguero jardin quinta rosal', t('c-hormigas', 'Hormigas que cortan las hojas', '', 1, 40, 'Pelan un rosal en una noche. Sirve atacar el hormiguero, no la fila.',
     ['Seguí el camino al atardecer hasta encontrar la boca.', 'Poné cebo granulado al costado del camino, no adentro ni encima.', 'Ponelo con tiempo seco y sin tocarlo: si se moja o huele a mano, no lo llevan.', 'No eches aerosol a la vez: dejan de llevar el cebo.', 'Mientras tanto, protegé el tronco con una banda pegajosa.', 'Volvé a mirar en una o dos semanas.'],
     [['Cebo hormiguicida granulado', '1'], ['Banda pegajosa para troncos', '1']], { h: ['Guantes'], ojo: 'Es veneno: ponelo donde no lleguen perros, gallinas ni chicos, en un portacebo. No cerca del pozo de agua.', llama: 'Hay muchas bocas y vuelven todos los meses.' })],
+  // Cocina: lo que se usa para cocinar
+  ['slice', 'afilar cuchillo filo piedra no corta afilacion', t('k-afilar', 'Afilar un cuchillo', '', 2, 40, 'Con una piedra de dos caras alcanza para todos los de la casa.',
+    ['Mojá la piedra. Si es de las que se remojan, dejala en agua 10 minutos. Apoyala en un trapo húmedo para que no se mueva.', 'Empezá por el grano más grueso, 1000. El número más alto es más fino.', 'Apoyá el filo con unos 15 a 20 grados: levantá el lomo el alto de dos monedas. Lo que importa es no cambiar el ángulo.', 'Empujá de la base a la punta con presión pareja, diez a quince veces.', 'Pasá la yema de costado, del lomo hacia el filo, nunca a lo largo. Cuando sientas una rebaba finita del otro lado, ya está ese lado.', 'Repetí del otro lado hasta que la rebaba cambie.', 'Pasá al grano fino, con menos presión, y terminá alternando un lado y el otro.', 'Lavalo, secalo y probá cortar una hoja de papel.'],
+    [['Piedra de afilar doble cara', '1, grano 1000 y 3000 o más']], { h: ['Trapo húmedo'], ojo: 'No lo pruebes con el dedo ni lo dejes sumergido en la pileta. Los afiladores de ranura sirven para el apuro, pero comen mucho metal.', llama: 'Es serruchado, de cerámica, japonés caro o tiene muescas grandes: afilador.' })],
+  ['scissors', 'afilar tijera cocina costura no corta', t('k-tijera', 'Tijera que no corta', '', 1, 20, 'Muchas veces está floja o pegoteada, no sin filo.',
+    ['Limpiá las hojas con alcohol: el pegamento de las cintas frena más que la falta de filo.', 'Ajustá apenas el tornillo. Abierta y en el aire, la hoja tiene que bajar despacio.', 'Poné una gota de aceite en el eje.', 'Si sigue igual, pasá solo la cara biselada por la piedra, siguiendo su ángulo.', 'La cara interna no se afila: solo una pasada plana para sacar la rebaba.', 'Cortá papel varias veces para asentarla.'],
+    [['Piedra de afilar doble cara', '1']], { h: ['Destornillador', 'Alcohol'], llama: 'Es de peluquería, de modista o dentada: se arruina fácil, llevala a un afilador.' })],
+  ['egg-fried', 'sarten hierro oxidada oxido rescatar curar provoletera disco vieja', t('k-oxido', 'Rescatar hierro oxidado', '', 1, 120, 'El hierro casi siempre se salva. Una sartén vieja bien curada es mejor que una nueva barata.',
+    ['Sacá el óxido con lana de acero y agua con detergente, hasta ver metal gris.', 'Si es mucho, mitad vinagre y mitad agua, y mirala cada media hora. Más de eso se come el hierro.', 'Enjuagá y secala enseguida al fuego: se vuelve a oxidar en minutos.', 'Aceite de girasol, capa finísima, y sacá todo el sobrante.', 'Horno a 220 °C, boca abajo, una hora. Dejala enfriar adentro.', 'Repetí el aceite y el horno tres veces.', 'Las primeras comidas, con grasa: panceta, papas fritas. Nada de tomate, limón ni vino por un tiempo.', 'Disco de arado: igual, pero al fuego, girándolo para que tome todo.'],
+    [['Lana de acero', '1'], ['Vinagre blanco', '1 L, solo si hay mucho óxido']], { h: ['Papel de cocina', 'Guantes de goma'], ojo: 'Larga humo: ventilá. No metas hierro caliente en agua fría, porque se raja. Si la encontraste pintada o tirada y no sabés qué tuvo, no la uses para comer.', llama: 'Tiene una rajadura, o el óxido dejó pozos profundos.' })],
+  ['cooking-pot', 'olla quemada pegado negro sarten acero inoxidable manchas limpiar fondo', t('k-quemada', 'Olla quemada o con manchas', '', 1, 40, 'Con calor y paciencia sale sin rayar.',
+    ['Cubrí lo quemado con agua y un chorro de detergente, y hervila 10 minutos.', 'Dejala enfriar y despegá con cuchara de madera.', 'Acero inoxidable: si queda algo, hacé una pasta de bicarbonato y agua, dejala media hora y frotá.', 'Manchas blancas o arcoíris en acero: un chorrito de vinagre, y enjuagá.', 'Aluminio: herví agua con jugo de limón. Nada de bicarbonato.', 'Esmaltada o antiadherente: solo agua caliente, detergente y esponja suave.', 'Hierro: sal gruesa y papel, y volvé a aceitar.'],
+    [['Bicarbonato de sodio', '1'], ['Vinagre blanco', '500 ml'], ['Esponja no abrasiva', '1']], { h: ['Cuchara de madera'], ojo: 'No mezcles vinagre con lavandina. Y nada de lavandina en acero: lo pica.', llama: 'El fondo quedó abombado o el antiadherente se ampolló: cambiala.' })],
+  ['chef-hat', 'cuidar sarten lavar hierro antiadherente acero que no se pegue elegir', t('k-cuidar', 'Cómo cuidar cada sartén', '', 1, 10, 'Cada material se arruina por algo distinto.',
+    ['Calentá siempre a fuego medio y dejá que se enfríe antes de lavarla.', 'Usá madera o silicona, no metal.', 'Secá enseguida: el agua es lo que más arruina.', 'Guardalas con un paño entre una y otra.', 'Lo más barato a la larga: una de hierro para todo y una antiadherente chica solo para huevos.'],
+    [], { info: true, tabla: [['Hierro', 'Agua caliente, cepillo y un poco de detergente. Secá al fuego y pasale unas gotas de aceite. Nunca en remojo ni en el lavavajillas.'], ['Hierro esmaltado', 'Sin golpes ni cambios bruscos de temperatura. No se cura. Si saltó el esmalte por dentro, no la uses.'], ['Antiadherente', 'Fuego bajo o medio, nunca vacía. Sin metal ni esponja verde. Dura pocos años: no gastes de más.'], ['Acero inoxidable', 'Calentala antes y después el aceite: se pega mucho menos. Aguanta todo, menos lavandina.'], ['Aluminio', 'A mano: el lavavajillas lo pone negro. No guardes ahí comida con tomate o limón.'], ['Cobre', 'Por dentro tiene que tener otro metal. Si se ve el cobre, no cocines nada ácido.']], llama: 'Se descascara sobre la comida o tiene el mango flojo: reemplazala.' })],
+  ['leaf', 'curar mate calabaza madera nuevo hongos moho bombilla tapada', t('k-mate', 'Curar un mate y limpiar la bombilla', '', 1, 20, 'Solo hace falta en los de calabaza y madera. Vidrio, acero, cerámica y silicona se lavan y listo.',
+    ['Calabaza: enjuagala con agua tibia, llenala con yerba usada húmeda y dejala un día.', 'Vaciala y raspá suave con una cuchara la piel que se suelta.', 'Repetí una vez más. Secala boca arriba, en un lugar ventilado.', 'Madera: pasale manteca o aceite por dentro, dejala un día y sacá el sobrante. Después, la yerba.', 'Todos los días: vaciá la yerba al terminar, enjuagá y dejalo secar sin tapar.', 'Si tiene un poco de moho, raspalo, llenalo con agua hirviendo, secalo bien y volvé a curarlo.', 'Bombilla: herví 10 minutos en agua con una cucharada de bicarbonato, pasale un cepillito y enjuagá.'],
+    [['Cepillo para bombilla', '1'], ['Bicarbonato de sodio', '1']], { info: true, llama: 'El moho vuelve, o la calabaza está rajada o blanda: tirala.' })],
+  ['salad', 'tabla picar olor moho manchas madera plastico desinfectar', t('k-tabla', 'Tabla con olor, manchas o moho', '', 1, 30, 'Lo más importante es no cortar la ensalada donde cortaste el pollo crudo.',
+    ['Frotá con sal gruesa y medio limón, dejá 10 minutos y enjuagá.', 'Plástico: una cucharada de lavandina en un litro de agua, 5 minutos, y enjuagá muy bien.', 'Secala parada, no apoyada.', 'Madera con manchas o surcos finos: lijá, primero con grano 80 y después con 180.', 'Aceitala con aceite mineral y dejala una noche.', 'Tené dos: una para carne cruda y otra para lo que se come sin cocinar.'],
+    [['Lija grano 80 y 120', '1 hoja'], ['Lija grano 180', '1 hoja'], ['Aceite mineral para madera', '1, apto para alimentos']], { h: ['Paño'], ojo: 'Primero enjuagá el limón. Con lavandina suelta un gas tóxico.', llama: 'Está rajada, o el moho entró en la madera: cambiala.' })],
+  ['coffee', 'cafetera italiana moka volturno no sube pierde gotea cafe quemado', t('k-moka', 'Cafetera italiana que no sube o pierde', '', 1, 15, 'Casi siempre es la junta de goma o el filtro tapado.',
+    ['Desarmala fría y sacá la junta y el filtro de arriba.', 'Si la junta está dura, rajada o marcada, cambiala: cuesta poco.', 'Destapá los agujeros del filtro con un alfiler y mirá a trasluz.', 'Revisá que la válvula del costado no esté tapada.', 'Armala con agua hasta abajo de la válvula y café molido medio, sin apretar.', 'Cerrala firme desde el cuerpo, no desde la manija, y ponela a fuego bajo.', 'Lavala solo con agua, secala y guardala desarmada.'],
+    [['Junta para cafetera italiana', '1, según pocillos']], { h: ['Alfiler'], ojo: 'No la uses con la válvula tapada ni sin agua: junta presión.', llama: 'La rosca está gastada o la base deformada.' })],
 ].map(([i, k, r]) => ({ ...r, i, k }));
 
 // Listas por ocasión. El texto de cada punto es su identificador: si cambia, se destilda.
@@ -941,6 +998,7 @@ const LISTAS = [
 
 // Cuándo parar y contratar. Va antes de los pasos. Las guías profesionales no lo llevan.
 const LLAMA = {
+  'express.junta': 'Con la junta nueva sigue saliendo vapor por el borde: la tapa está deformada y no se puede usar.',
   // Agua y desagües
   'griferia.sarro': 'Después de limpiar sigue saliendo poca agua en toda la casa, o el agua sale marrón: es la cañería o el tanque.',
   'inodoro.perdida': 'La mancha está en el piso alrededor del inodoro y no adentro: pierde la junta o el caño.',
@@ -1029,7 +1087,7 @@ const HACE = {
   gasista: 'garrafa cocina calefactor calefon caldera hogar pellet r-piloto r-hornalla r-gas r-horno',
   electricista: 'solar tablero ventilador alarma zapatillas smart generador porton detector r-termica r-toma r-corte r-termotanque i-lampara extractor caloventor i-colores i-zapatilla i-pasacables i-luz i-enchufe i-tecla i-mesh i-cables i-hdmi wifi r-internet',
   albanil: 'camino cubierta canaletas fachada paredes parrilla r-humedad r-condensacion r-cimientos r-cemento r-azulejo r-pastina',
-  tecnico: 'heladera campana lavavajillas aire lavarropas secarropas freezer microondas cafetera aspiradora r-aire r-airenoprende r-lavarropas r-heladera r-lavavajillas i-burlete r-microondas r-secarropas r-lavaolor r-aspiradora r-cafetera pava freidora deshumidificador compu',
+  tecnico: 'licuadora heladera campana lavavajillas aire lavarropas secarropas freezer microondas cafetera aspiradora r-aire r-airenoprende r-lavarropas r-heladera r-lavavajillas i-burlete r-microondas r-secarropas r-lavaolor r-aspiradora r-cafetera pava freidora deshumidificador compu',
   carpintero: 'ventanas persianas puertas pisomadera deck r-puerta r-alacena r-mesa r-ruido r-cajon r-piso r-persiana r-mosquitero i-colgar i-cortina mosquiteros sillones',
   pintor: 'r-agujero i-pintar',
   cerrajero: 'r-cerradura',
